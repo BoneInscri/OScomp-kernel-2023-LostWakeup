@@ -182,9 +182,10 @@ fat32.img: dep
 clean-all: clean
 	-@make -C $(User)/ clean
 	-@make -C $(oscompU)/ clean
+	-rm $(SCRIPTS)/mkfs fs.img fat32.img $(FSIMG)/* -rf
 
 clean: 
-	-rm build/* $(SCRIPTS)/mkfs kernel-qemu fs.img fat32.img $(GENINC) -rf $(FSIMG)/*
+	-rm build/* kernel-qemu $(GENINC) -rf 
 
 .PHONY: qemu clean user clean-all format test oscomp dep image
 
