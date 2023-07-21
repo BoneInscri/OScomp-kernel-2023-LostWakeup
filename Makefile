@@ -3,8 +3,8 @@
 
 # configuration ###############
 # PLATFORM ?= qemu_virt
-PLATFORM ?= qemu_sifive_u
-# PLATFORM ?= board_sifive_u
+# PLATFORM ?= qemu_sifive_u
+PLATFORM ?= board_sifive_u
 SUBMIT ?= 0
 ###############################
 
@@ -220,14 +220,19 @@ QEMUGDB = $(shell if $(QEMU) -help | grep -q '^-gdb'; \
 format:
 	clang-format -i $(filter %.c, $(SRCS)) $(shell find include -name "*.c" -o -name "*.h")
 
-# for submit
+# for qemu submit
 # all: kernel-qemu
 # 	cp bootloader/opensbi-qemu ./sbi-qemu
 ##	$(QEMU) $(QEMUOPTS)
 
+# for sifive submit
+all: os.bin
 
-all: kernel-qemu image
-	$(QEMU) $(QEMUOPTS)
+
+# all: kernel-qemu image
+# 	$(QEMU) $(QEMUOPTS)
+os.bin: kernel-qemu
+	$(OBJCOPY) -S -O binary kernel-qemu os.bin
 
 kernel: kernel-qemu
 	$(QEMU) $(QEMUOPTS)
@@ -303,7 +308,7 @@ umount:
 	@sudo umount -v mount_sd
 
 submit: image
-	@riscv64-linux-gnu-objcopy -S -O binary fsimg/submit tmp
+	@$(OBJCOPY) -S -O binary fsimg/submit tmp
 	@xxd -ps tmp > submit
 	@rm tmp
 	@cat submit | ./scripts/convert.sh | ./scripts/code.sh > include/initcode.h

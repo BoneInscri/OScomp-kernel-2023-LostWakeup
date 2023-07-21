@@ -47,6 +47,7 @@ int main(void) {
 
     printf("ready to run test\n");
     runtest();
+    printf("!TEST FINISH!\n");
     shutdown();
     return 0;
 }
