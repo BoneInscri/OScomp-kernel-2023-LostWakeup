@@ -57,8 +57,32 @@ uint8 calculate_crc7(const void *data, int len) {
     return temp >> 9;
 }
 
+/*
+uint8 crc7(uint8 prev, uint8 in)
+{
+// ==> https://github.com/sifive/freedom-u540-c000-bootloader/blob/master/sd/sd.c
+  // CRC polynomial 0x89
+  uint8 remainder = prev & in;
+  remainder ^= (remainder >> 4) ^ (remainder >> 7);
+  remainder ^= remainder << 4;
+  return remainder & 0x7f;
+}
+*/
+
+uint16 crc16(uint16 crc, uint8 data)
+{
+// ==> https://github.com/sifive/freedom-u540-c000-bootloader/blob/master/sd/sd.c
+  // CRC polynomial 0x11021
+  crc = (uint8)(crc >> 8) | (crc << 8);
+  crc ^= data;
+  crc ^= (uint8)(crc >> 4) & 0xf;
+  crc ^= crc << 12;
+  crc ^= (crc & 0xff) << 5;
+  return crc;
+}
 
 /* 计算CRC16校验码 */
+/*
 uint16 calculate_crc16(const void *data, int len)
 {
 // ==> https://blog.csdn.net/ZLK1214/article/details/113427599
@@ -86,6 +110,7 @@ uint16 calculate_crc16(const void *data, int len)
 	}
 	return temp >> 16;
 }
+*/
 
 uint8 gen_crc(uint8 cmd, uint32 arg) {
     uint8 sd_cmd_buffer[5];
@@ -642,18 +667,21 @@ retry:
 
     // 接收一个扇区的数据
     uint32 tot = BSIZE;
-    uint16 crc16;
+    uint16 crc = 0;
+    uint8 d;
     while (tot-- > 0) {
-        *pos++ = spi_read();
+        d = spi_read();
+        *pos++ = d;
+        crc = crc16(crc,d);
     }
-    crc16 = calculate_crc16(addr, BSIZE);
+    // crc16 = calculate_crc16(addr, BSIZE);
 
     // 接收两个字节的 CRC，若无开启，这两个字节读取后可丢弃
     uint16 crc16_ret;
     crc16_ret = (spi_read() << 8);
     crc16_ret |= spi_read();
     
-    if (crc16 != crc16_ret ) {
+    if (crc != crc16_ret ) {
         if (retry_ctr-- > 0) {
             goto retry;
         } 
@@ -698,18 +726,21 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
 
         // 接收一个扇区的数据
         uint32 tot = BSIZE;
-        uint16 crc16;
+        uint16 crc = 0;
+        uint8 d;
         while (tot-- > 0) {
-            *pos++ = spi_read();
+            d = spi_read();
+            *pos++ = d;
+            crc = crc16(crc,d);
         }
-        crc16 = calculate_crc16(addr + BSIZE* block_ctr, BSIZE);
+        // crc16 = calculate_crc16(addr + BSIZE* block_ctr, BSIZE);
 
         // 接收两个字节的 CRC，若无开启，这两个字节读取后可丢弃
         uint16 crc16_ret;
         crc16_ret = (spi_read() << 8);
         crc16_ret |= spi_read();
         
-        if (crc16 != crc16_ret ) {
+        if (crc != crc16_ret ) {
             // sloppy handle
             panic("sdcard multiple read fail!");
         }
