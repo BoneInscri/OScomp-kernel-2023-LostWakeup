@@ -5,7 +5,7 @@
 # PLATFORM ?= qemu_virt
 # PLATFORM ?= qemu_sifive_u
 PLATFORM ?= board_sifive_u
-SUBMIT ?= 0
+SUBMIT ?= 1
 ###############################
 
 # debug options
@@ -232,7 +232,7 @@ all: os.bin
 # all: kernel-qemu image
 # 	$(QEMU) $(QEMUOPTS)
 os.bin: kernel-qemu
-	$(OBJCOPY) -S -O binary kernel-qemu os.bin
+	$(OBJCOPY) -O binary kernel-qemu os.bin
 
 kernel: kernel-qemu
 	$(QEMU) $(QEMUOPTS)
@@ -321,6 +321,7 @@ clean-all: clean
 
 clean: 
 	-rm build/* kernel-qemu $(GENINC) -rf 
+	-rm os.bin
 
 .PHONY: qemu clean user clean-all format test oscomp dep image apps mount umount submit
 

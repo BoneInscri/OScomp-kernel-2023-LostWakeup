@@ -62,60 +62,74 @@ void main(uint64 hartid) {
         // for (int i = 0; i < NCPU; i++) {
         //     status[i] = sbi_hart_get_status(i);
         // }
+        printfinit();
+        printf("\nkernel is booting\n\n");
+        
         // console and printf
         consoleinit();
         null_zero_dev_init();
 
-        printfinit();
-        // printf("\nkernel is booting\n\n");
 
         hartinit();
         debug_lock = 1;
+        printf("\nconsole\t[ok]\n");
 
         // Memory management
         mm_init();
         vmas_init();
 
+        printf("\nmemory\t[ok]\n");
         // socket
         init_socket_table();
 
+        printf("\nsocket\t[ok]\n");
         // KVM
         kvminit();     // create kernel page table
         kvminithart(); // turn on paging
+        printf("\nkvm\t[ok]\n");
 
         // Proc management and Thread management
         proc_init(); // process table
         tcb_init();
+        printf("\nproc\t[ok]\n");
 
         // map init
         hash_tables_init();
+        printf("\nmap\t[ok]\n");
 
         // timer init
         timer_init();
+        printf("\ntimer\t[ok]\n");
 
         // !!! Note: trapinithart can be called after timer_init
         // Trap
         trapinithart(); // install kernel trap vector
+        printf("\ntrap\t[ok]\n");
 
         // PLIC
         plicinit();     // set up interrupt controller
         plicinithart(); // ask PLIC for device interrupts
+        printf("\nPLIC\t[ok]\n");
 
         // File System
         binit(); // buffer cache
         fileinit();
         inode_table_init();
 
+        printf("\nfile system\t[ok]\n");
         // virtual disk
         disk_init();
+        printf("\ndisk \t[ok]\n");
         // virtio_disk_init(); // emulated hard disk
 
 #if defined(SIFIVE_U) || defined(SIFIVE_B)
         // DMA
         dma_init();
+        printf("\ndma\t[ok]\n");
 #endif
 
 #ifdef SUBMIT
+        printf("\nready to nenter oscomp_init\n");
         extern void oscomp_init(void);
         oscomp_init();
 #else

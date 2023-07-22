@@ -190,7 +190,7 @@ void consoleinit(void) {
     initlock(&cons.lock, "cons");
     sema_init(&cons.sem_r, 0, "cons_sema_r");
     sema_init(&cons.sem_w, 1, "cons_sema_w");
-    uartinit();
+    // uartinit();
 
     // connect read and write system calls
     // to consoleread and consolewrite.
