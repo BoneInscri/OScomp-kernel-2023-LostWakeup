@@ -232,7 +232,7 @@ all: os.bin
 # all: kernel-qemu image
 # 	$(QEMU) $(QEMUOPTS)
 os.bin: kernel-qemu
-	$(OBJCOPY) -O binary kernel-qemu os.bin
+	$(OBJCOPY) -O binary kernel-qemu /srv/tftp/u2/os.bin
 
 kernel: kernel-qemu
 	$(QEMU) $(QEMUOPTS)
@@ -321,7 +321,7 @@ clean-all: clean
 
 clean: 
 	-rm build/* kernel-qemu $(GENINC) -rf 
-	-rm os.bin
+	-@rm os.bin 
 
 .PHONY: qemu clean user clean-all format test oscomp dep image apps mount umount submit
 

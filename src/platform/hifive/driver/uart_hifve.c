@@ -70,16 +70,28 @@ void uart_hifive_putc_asyn(char ch) {
 }
 
 // synchronous
+#include "lib/sbi.h"
 void uart_hifive_putc_syn(char ch) {
+sbi_putchar('6');
     push_off();
+sbi_putchar('7');
+
     if (panicked) {
         for (;;)
             ;
     }
+    
+sbi_putchar('7');
+
     while (ReadReg_hifive(TXDATA) & TX_FULL_MASK)
+sbi_putchar('6');
         ;
+    
+sbi_putchar('0');
     WriteReg_hifive(TXDATA, ch);
+sbi_putchar('1');
     pop_off();
+sbi_putchar('2');
 }
 
 int uart_hifive_getc() {

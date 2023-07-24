@@ -113,6 +113,9 @@ static void number(long num, int base, int size, int precision, int type) {
         consputc(' ');
 }
 
+#include "lib/sbi.h"
+
+
 void vprintf(const char *fmt, va_list args) {
     int len;
     unsigned long num;
@@ -126,9 +129,13 @@ void vprintf(const char *fmt, va_list args) {
                    number of chars for from string */
     int qualifier;   /* 'l', or 'L' for integer fields */
 
+sbi_putchar('h');
     for (; *fmt; ++fmt) {
         if (*fmt != '%') {
+
+sbi_putchar('1');
             consputc(*fmt);
+sbi_putchar('2');
             continue;
         }
 
@@ -272,8 +279,9 @@ void printf(char *fmt, ...) {
         acquire(&pr.lock);
     debug_lock = 1;
 
-    if (fmt == 0)
+    if (fmt == 0) {
         panic("null fmt");
+    }
 
     va_start(ap, fmt);
     vprintf(fmt, ap);
@@ -287,6 +295,12 @@ void printf(char *fmt, ...) {
 
 void panic(char *s) {
     pr.locking = 0;
+sbi_putchar('p');
+sbi_putchar('!');
+for ( int i = 0; s[i]; ++i ) {
+    sbi_putchar(s[i]);
+
+}
     printf("panic: ");
     printf(s);
     printf("\n");

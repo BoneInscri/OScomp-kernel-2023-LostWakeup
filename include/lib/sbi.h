@@ -8,7 +8,7 @@
 #define SHUTDOWN_EXT 0x08L
 #define TIMER_EXT 0x54494D45L
 #define HSM_EXT 0x48534DL
-
+#define CONSOLE_PUT_CHAR_EXT 0x01L
 #define SBI_SUCCESS 0
 
 #define SBI_CALL(ext, funct, arg0, arg1, arg2, arg3) ({        \
@@ -58,6 +58,10 @@ static inline int sbi_hart_get_status(uint64 hartid) {
 // return the error code. On success, SBI_SUCCESS is returned
 static inline int sbi_hart_start(uint64 hartid, uint64 start, uint64 arg) {
     return SBI_CALL_3(HSM_EXT, 0, hartid, start, arg).error;
+}
+
+static inline struct sbiret sbi_putchar(int ch) {
+    return SBI_CALL_1(CONSOLE_PUT_CHAR_EXT, 0, ch);
 }
 
 #endif // __SBI_H__

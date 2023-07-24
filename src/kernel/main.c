@@ -55,6 +55,12 @@ void hart_start() {
 
 // start() jumps here in supervisor mode on all CPUs.
 void main(uint64 hartid) {
+extern int panicked;
+    sbi_putchar('A');
+    if (panicked != 0) {
+        sbi_putchar('?');
+    }
+    sbi_putchar('A');
     if (first_core == 1) {
         first_core = 0;
         first_hartid = hartid;
@@ -62,15 +68,24 @@ void main(uint64 hartid) {
         // for (int i = 0; i < NCPU; i++) {
         //     status[i] = sbi_hart_get_status(i);
         // }
-        printfinit();
-        printf("\nkernel is booting\n\n");
-        
+    sbi_putchar('B');
+
+
         // console and printf
         consoleinit();
+    sbi_putchar('C');
+        
+        printfinit();
+    sbi_putchar('D');
+        printf("\nkernel is booting\n\n");
+
+    sbi_putchar('E');
         null_zero_dev_init();
 
 
         hartinit();
+    sbi_putchar('F');
+    
         debug_lock = 1;
         printf("\nconsole\t[ok]\n");
 
