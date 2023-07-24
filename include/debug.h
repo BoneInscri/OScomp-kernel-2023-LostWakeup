@@ -3,6 +3,9 @@
 
 #include "common.h"
 
+extern void __puts(const char *);      // use sbi
+extern void _printptr(unsigned long ); // use sbi
+
 void backtrace();
 #define ANSI_FG_BLACK "\33[1;30m"
 #define ANSI_FG_RED "\33[1;31m"

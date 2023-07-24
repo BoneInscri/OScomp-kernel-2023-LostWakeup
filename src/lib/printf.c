@@ -129,13 +129,9 @@ void vprintf(const char *fmt, va_list args) {
                    number of chars for from string */
     int qualifier;   /* 'l', or 'L' for integer fields */
 
-sbi_putchar('h');
     for (; *fmt; ++fmt) {
         if (*fmt != '%') {
-
-sbi_putchar('1');
             consputc(*fmt);
-sbi_putchar('2');
             continue;
         }
 
@@ -265,7 +261,6 @@ sbi_putchar('2');
 // Print to the console. only understands %d, %x, %p, %s.
 void printf(char *fmt, ...) {
     // return;
-
     va_list ap;
     // int i, c, locking;
     int locking;
@@ -275,8 +270,10 @@ void printf(char *fmt, ...) {
     // cannot debug lock when execute printf, it will cause recursive call
     debug_lock = 0;
     locking = pr.locking;
-    if (locking)
+    if (locking) {
         acquire(&pr.lock);
+    }
+    
     debug_lock = 1;
 
     if (fmt == 0) {
@@ -295,12 +292,6 @@ void printf(char *fmt, ...) {
 
 void panic(char *s) {
     pr.locking = 0;
-sbi_putchar('p');
-sbi_putchar('!');
-for ( int i = 0; s[i]; ++i ) {
-    sbi_putchar(s[i]);
-
-}
     printf("panic: ");
     printf(s);
     printf("\n");

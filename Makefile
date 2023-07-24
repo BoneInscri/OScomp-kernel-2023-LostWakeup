@@ -194,14 +194,13 @@ endif
 
 ifeq ($(PLATFORM), qemu_sifive_u)
 QEMUOPTS = -machine sifive_u -bios bootloader/sbi-sifive -kernel kernel-qemu -m 1G -nographic
-QEMUOPTS += -smp 5
+QEMUOPTS += -smp 2
 ifeq ($(SUBMIT), 1)
 QEMUOPTS += -drive file=sdcard.img,if=sd,format=raw
 else
 QEMUOPTS += -drive file=fat32.img,if=sd,format=raw
 endif
-
-CFLAGS += -DSIFIVE_U -DNCPU=5
+CFLAGS += -DSIFIVE_U -DNCPU=2
 endif
 
 ifeq ($(PLATFORM), board_sifive_u)

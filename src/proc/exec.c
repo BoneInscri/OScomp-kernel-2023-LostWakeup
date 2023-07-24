@@ -54,7 +54,7 @@ int flags2vmaperm(int flags) {
 }
 
 #define ELF_PAGEOFFSET(_v) ((_v) & (PGSIZE - 1))
-static int padzero(uint64 elf_bss) {
+int padzero(uint64 elf_bss) {
     uint64 nbyte;
 
     nbyte = ELF_PAGEOFFSET(elf_bss);
@@ -66,27 +66,27 @@ static int padzero(uint64 elf_bss) {
     return 0;
 }
 
-int clear_bss(uint64 elf_bss, uint64 last_bss) {
-    if (padzero(elf_bss)) {
-        return -1;
-    }
+// static int clear_bss(uint64 elf_bss, uint64 last_bss) {
+//     if (padzero(elf_bss)) {
+//         return -1;
+//     }
 
-    elf_bss = PGROUNDUP(elf_bss);
-    last_bss = PGROUNDUP(last_bss);
-    paddr_t pa;
-    for (uint64 i = elf_bss; i < last_bss; i += PGSIZE) {
-        pa = walkaddr(ldso.mm->pagetable, i);
-        memset((void *)pa, 0, PGSIZE);
-    }
-    // after mapping contious phy mem, use these:
-    // if (last_bss > elf_bss) {
-    // paddr_t elf_bss_pa = getphyaddr(ldso.mm->pagetable, elf_bss);
-    // paddr_t last_bss_pa = getphyaddr(ldso.mm->pagetable, last_bss - 1);
-    // memset((void *)elf_bss_pa, 0, last_bss_pa - elf_bss_pa);
-    // }
+//     elf_bss = PGROUNDUP(elf_bss);
+//     last_bss = PGROUNDUP(last_bss);
+//     paddr_t pa;
+//     for (uint64 i = elf_bss; i < last_bss; i += PGSIZE) {
+//         pa = walkaddr(ldso.mm->pagetable, i);
+//         memset((void *)pa, 0, PGSIZE);
+//     }
+//     // after mapping contious phy mem, use these:
+//     // if (last_bss > elf_bss) {
+//     // paddr_t elf_bss_pa = getphyaddr(ldso.mm->pagetable, elf_bss);
+//     // paddr_t last_bss_pa = getphyaddr(ldso.mm->pagetable, last_bss - 1);
+//     // memset((void *)elf_bss_pa, 0, last_bss_pa - elf_bss_pa);
+//     // }
 
-    return 0;
-}
+//     return 0;
+// }
 
 static int load_elf_interp(char *path) {
     // if (ldso.valid == 1) {

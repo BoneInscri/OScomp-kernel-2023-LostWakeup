@@ -53,14 +53,51 @@ void hart_start() {
     }
 }
 
+extern char bss_start[]; // Start address of .sbss section
+extern char bss_end[];       // End address of .bss section
+static void clear_bss() {
+    /* clear bss */
+    memset((void *)bss_start, 0, bss_end - bss_start);
+}
+
+extern int panicked;
+
+// void __puts(int c)
+// {
+//     int r;
+//     //r = -(write(stdout, s, strlen(s)) < 0 || putchar('\n') < 0);
+//     r = -(sbi_putchar((int)*s));
+// }
+
+void __puts(const char *s) {
+    for (int i = 0; s[i]; ++i) {
+        sbi_putchar(s[i]);
+    }
+    return;
+}
+
+char _digits[] = "0123456789ABCDEF";
+void _printptr(unsigned long x) {
+  char buf[30];
+  int i;
+  for (i = 0; i < (sizeof(unsigned long) * 2); i++, x <<= 4)
+    buf[i] = _digits[x >> (sizeof(unsigned long) * 8 - 4)];
+  buf[i++] = '\n';
+  buf[i] = '\0';
+  __puts(buf);
+  sbi_putchar('\n');
+}
+
 // start() jumps here in supervisor mode on all CPUs.
 void main(uint64 hartid) {
-extern int panicked;
-    sbi_putchar('A');
-    if (panicked != 0) {
-        sbi_putchar('?');
+    // clear bss section
+    clear_bss();
+    __puts("bss section cleared\n");
+
+    if (panicked == 0 ) {
+        sbi_putchar('~');
     }
-    sbi_putchar('A');
+
     if (first_core == 1) {
         first_core = 0;
         first_hartid = hartid;
@@ -68,83 +105,83 @@ extern int panicked;
         // for (int i = 0; i < NCPU; i++) {
         //     status[i] = sbi_hart_get_status(i);
         // }
-    sbi_putchar('B');
 
 
         // console and printf
         consoleinit();
-    sbi_putchar('C');
-        
         printfinit();
-    sbi_putchar('D');
+
+// printf("bss_start %p\n",bss_start);
+// printf("bss_end %p\n",bss_end);
+// printf("panicked = %d\n\n",panicked);
+// printf("&panicked = %p\n\n",&panicked);
+// panic("end");
+
         printf("\nkernel is booting\n\n");
 
-    sbi_putchar('E');
         null_zero_dev_init();
 
 
         hartinit();
-    sbi_putchar('F');
     
         debug_lock = 1;
-        printf("\nconsole\t[ok]\n");
 
         // Memory management
         mm_init();
         vmas_init();
 
-        printf("\nmemory\t[ok]\n");
+        printf("\nmemory    [ok]\n");
         // socket
         init_socket_table();
 
-        printf("\nsocket\t[ok]\n");
+        printf("\nsocket    [ok]\n");
         // KVM
         kvminit();     // create kernel page table
         kvminithart(); // turn on paging
-        printf("\nkvm\t[ok]\n");
+        printf("\nkvm       [ok]\n");
 
         // Proc management and Thread management
         proc_init(); // process table
         tcb_init();
-        printf("\nproc\t[ok]\n");
+        printf("\nproc      [ok]\n");
 
         // map init
         hash_tables_init();
-        printf("\nmap\t[ok]\n");
+        printf("\nmap       [ok]\n");
 
         // timer init
         timer_init();
-        printf("\ntimer\t[ok]\n");
+        printf("\ntimer     [ok]\n");
 
         // !!! Note: trapinithart can be called after timer_init
         // Trap
         trapinithart(); // install kernel trap vector
-        printf("\ntrap\t[ok]\n");
+        printf("\ntrap      [ok]\n");
 
         // PLIC
         plicinit();     // set up interrupt controller
         plicinithart(); // ask PLIC for device interrupts
-        printf("\nPLIC\t[ok]\n");
+        printf("\nPLIC      [ok]\n");
 
         // File System
         binit(); // buffer cache
         fileinit();
         inode_table_init();
 
-        printf("\nfile system\t[ok]\n");
+        printf("\nfile system[ok]\n");
         // virtual disk
         disk_init();
-        printf("\ndisk \t[ok]\n");
+        printf("\ndisk      [ok]\n");
         // virtio_disk_init(); // emulated hard disk
 
 #if defined(SIFIVE_U) || defined(SIFIVE_B)
         // DMA
         dma_init();
-        printf("\ndma\t[ok]\n");
+        printf("\ndma       [ok]\n");
 #endif
 
 #ifdef SUBMIT
-        printf("\nready to nenter oscomp_init\n");
+        printf("\nready to enter oscomp_init\n");
         extern void oscomp_init(void);
         oscomp_init();
 #else

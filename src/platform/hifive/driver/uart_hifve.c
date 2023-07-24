@@ -1,6 +1,7 @@
 #include "platform/hifive/uart_hifive.h"
 #include "driver/console.h"
 #include "common.h"
+#include "debug.h"
 
 volatile uarts_t *uarths = (volatile uarts_t *)UART0_BASE;
 struct uart_hifve uart;
@@ -25,6 +26,7 @@ void uart_hifive_init() {
     initlock(&uart.uart_tx_lock, "uart");
     // semaphore for Sync
     sema_init(&uart.uart_tx_r_sem, 0, "uart_tx_r_sem");
+
 }
 
 // uart interrupt
@@ -72,26 +74,22 @@ void uart_hifive_putc_asyn(char ch) {
 // synchronous
 #include "lib/sbi.h"
 void uart_hifive_putc_syn(char ch) {
-sbi_putchar('6');
     push_off();
-sbi_putchar('7');
-
     if (panicked) {
         for (;;)
             ;
     }
-    
-sbi_putchar('7');
 
-    while (ReadReg_hifive(TXDATA) & TX_FULL_MASK)
-sbi_putchar('6');
+    while (ReadReg_hifive(TXDATA) & TX_FULL_MASK) {
+// __puts("wei wei wei\n");
         ;
+    }
     
-sbi_putchar('0');
+// sbi_putchar('0');
     WriteReg_hifive(TXDATA, ch);
-sbi_putchar('1');
+// sbi_putchar('1');
     pop_off();
-sbi_putchar('2');
+// sbi_putchar('2');
 }
 
 int uart_hifive_getc() {
