@@ -90,7 +90,8 @@ void _printptr(unsigned long x) {
 
 // start() jumps here in supervisor mode on all CPUs.
 void main(uint64 hartid) {
-    // clear bss section
+    if (first_core == 1) {
+            // clear bss section
     _printptr((uint64)bss_start);
     _printptr((uint64)bss_end);
     for (uint64 *i = bss_start; i < bss_end; i++) {
@@ -107,7 +108,6 @@ void main(uint64 hartid) {
         sbi_putchar('~');
     }
 
-    if (first_core == 1) {
         first_core = 0;
         first_hartid = hartid;
         // int status[10] = {0};

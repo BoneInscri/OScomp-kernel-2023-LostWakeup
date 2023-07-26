@@ -2,6 +2,7 @@
 #define __SPI_HIFIVE_H__
 #include "common.h"
 
+// void QSPI2_Init(unsigned int input_clk_khz);
 void QSPI2_Init();
 void spi_write(uint8 dataframe);
 uint8 spi_read();

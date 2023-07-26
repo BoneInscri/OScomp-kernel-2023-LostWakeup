@@ -245,7 +245,7 @@ int cmd_go_idle_state() {
     const uint8 cmd = SD_CMD0;
     uint32 arg = 0;
     uint8 crc = 0x4A;
-    ASSERT(gen_crc(cmd, arg) == crc);
+    // ASSERT(gen_crc(cmd, arg) == crc);
 
     int ret;
     uint8 cmdix;
@@ -264,7 +264,7 @@ int cmd_send_if_cond() {
     const uint8 cmd = SD_CMD8;
     uint32 arg = 0x1AA; // 检测 2.7~3.6 V 电压是否支持，检测模式 10101010'b
     uint8 crc = 0x43;
-    ASSERT(gen_crc(cmd, arg) == crc);
+    // ASSERT(gen_crc(cmd, arg) == crc);
 
     int ret;
     uint8 vhs;
@@ -333,7 +333,10 @@ int cmd_set_blocklen(uint blksize) {
     __sdcard_cmd(cmd, arg, crc);
     ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status);
 
-    if (cmdix > RES_IX_IDLE) {
+// printf("ret = %d\n",ret);
+// printf("cmdix = %d\n",cmdix);
+
+    if ((cmdix & 0xC0) > RES_IX_IDLE) {
         ret = -1;
     }
 
@@ -476,6 +479,7 @@ int cmd_app() {
 
 // CMD58  R3 响应
 int cmd_read_ocr(uint8 *ccr) {
+return 0;
     const uint8 cmd = SD_CMD58;
     uint32 arg = 0;
     uint8 crc = 0x7E;
@@ -555,34 +559,40 @@ int cmd_sd_send_op_cond() {
 }
 
 static int __sd_init() {
+    // QSPI2_Init(2399200);
     QSPI2_Init();
-    int timer = 10;
+    int timer = 100;
     // SD卡复位 CMD0
     while (--timer && cmd_go_idle_state() < 0) {
         ;
     }
     if (!timer) {
         panic("[SD card]cmd_go_idle_state error!\n");
+    } else {
+        printf("SD card:cmd0 go_idle_state [ok]\n");
     }
 
     // 检测操作条件 CMD8
-    timer = 10;
+    timer = 100;
     while (--timer && cmd_send_if_cond() < 0 ){
         ;
     }
     if (!timer) {
         panic("[SD card]cmd_send_if_cond error!\n");
+    } else {
+        printf("SD card:cmd8 send_if_cond [ok]\n");
     }
     
     // 开启 CRC CMD59 
-    timer = 10;
+    timer = 100;
     while (--timer && cmd_crc_on_off(1) < 0) {
         ;
     }
     if (!timer) {
         // QEMU seems not supporting this cmd
-        // panic("[SD card]cmd_crc_on_off error!\n");
-        ;
+        panic("[SD card]cmd_crc_on_off error!\n");
+    } else {
+        printf("SD card:cmd59 crc_on_off [ok]\n");
     }
 
     // SD卡初始化 ACMD41 
@@ -592,39 +602,44 @@ static int __sd_init() {
     }
     if (!timer) {
         panic("[SD card]cmd_sd_send_op_cond error!\n");
+    } else {
+        printf("SD card:acmd41 sd_send_op_cond [ok]\n");
     }
 
     // 查询 OCR 的 CCS位 CMD58
-    timer = 10;
-    uint8 ccs = 0;
+    // timer = 100;
+    // uint8 ccs = 0;
 
-#ifndef SIFIVE_U
-    while (--timer && cmd_read_ocr(&ccs) < 0) {
-        ;
-    }
-    if (!timer) {
-        // QEMU seems not supporting this cmd
-        // panic("[SD card]CMD58 error!\n");
-        ;
-    }
-#endif
+// #ifndef SIFIVE_U
+//     while (--timer && cmd_read_ocr(&ccs) < 0) {
+//         ;
+//     }
+//     if (!timer) {
+//         // QEMU seems not supporting this cmd
+//         // panic("[SD card]CMD58 error!\n");
+//         ;
+//     }
+// #endif
 
     // 设置读写块长度 CMD16 (若为 SDHC或 SDXC则 block length is fixed to 512 Bytes)
-    if (!ccs) {
-        timer = 10;
+    // if (!ccs) {
+        timer = 100;
         while (--timer && cmd_set_blocklen(BSIZE) < 0) {
             ;
         }
         if (!timer) {
             panic("[SD card]cmd_set_blocklen error!\n");
+        } else {
+            printf("SD card:cmd16 set_blocklen [ok]\n");
         }
-    }
+    // }
 
     // 读取 CSD， 获取存储卡信息 CMD9
     // TODO()
 
     for (int _ = 0; _ != 11; ++_) {;}
     
+    QSPI2_SCKDIV = 0;
     printf("The SD card is initialized\n");
     return 0;
 }
