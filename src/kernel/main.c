@@ -118,6 +118,7 @@ void main(uint64 hartid) {
 // panic("end");
 
         printf("\nkernel is booting\n\n");
+// __printf("%p\n",&panicked);
 
         null_zero_dev_init();
 
@@ -133,8 +134,8 @@ void main(uint64 hartid) {
         printf("\nmemory    [ok]\n");
         // socket
         init_socket_table();
-
         printf("\nsocket    [ok]\n");
+
         // KVM
         kvminit();     // create kernel page table
         kvminithart(); // turn on paging

@@ -75,21 +75,21 @@ void uart_hifive_putc_asyn(char ch) {
 #include "lib/sbi.h"
 void uart_hifive_putc_syn(char ch) {
     push_off();
+
+// #ifndef SIFIVE_B
     if (panicked) {
         for (;;)
             ;
     }
 
     while (ReadReg_hifive(TXDATA) & TX_FULL_MASK) {
-// __puts("wei wei wei\n");
         ;
     }
-    
-// sbi_putchar('0');
     WriteReg_hifive(TXDATA, ch);
-// sbi_putchar('1');
+// #else
+    // sbi_putchar(ch);
+// #endif
     pop_off();
-// sbi_putchar('2');
 }
 
 int uart_hifive_getc() {

@@ -131,6 +131,11 @@ void vprintf(const char *fmt, va_list args) {
 
     for (; *fmt; ++fmt) {
         if (*fmt != '%') {
+#if defined(SIFIVE_B)
+            if (*fmt == '\n') {
+                consputc('\r');
+            }
+#endif
             consputc(*fmt);
             continue;
         }
@@ -258,6 +263,7 @@ void vprintf(const char *fmt, va_list args) {
     return;
 }
 
+
 // Print to the console. only understands %d, %x, %p, %s.
 void printf(char *fmt, ...) {
     // return;
@@ -289,6 +295,7 @@ void printf(char *fmt, ...) {
         release(&pr.lock);
     debug_lock = 1;
 }
+
 
 void panic(char *s) {
     pr.locking = 0;
