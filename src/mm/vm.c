@@ -37,39 +37,39 @@ kvmmake(void) {
     kvmmap(kpgtbl, PLIC, PLIC, 0x400000, PTE_R | PTE_W, SUPERPAGE);
 #elif defined(SIFIVE_U) || defined(SIFIVE_B)
     // a temporary version <<==
-    kvmmap(kpgtbl, CLINT_MTIME, CLINT_MTIME, PGSIZE, PTE_R, COMMONPAGE);
+    kvmmap(kpgtbl, CLINT_MTIME, CLINT_MTIME, PGSIZE, PTE_R | PTE_A | PTE_D, COMMONPAGE);
     // // uart registers
-    kvmmap(kpgtbl, UART0_BASE, UART0_BASE, PGSIZE, PTE_R | PTE_W, COMMONPAGE);
+    kvmmap(kpgtbl, UART0_BASE, UART0_BASE, PGSIZE, PTE_R | PTE_W | PTE_A | PTE_D, COMMONPAGE);
     // dma
-    kvmmap(kpgtbl, DMA_BASE, DMA_BASE, 0x100000, PTE_R | PTE_W, COMMONPAGE);
+    kvmmap(kpgtbl, DMA_BASE, DMA_BASE, 0x100000, PTE_R | PTE_W | PTE_A | PTE_D, COMMONPAGE);
     // plic
-    kvmmap(kpgtbl, PLIC_BASE, PLIC_BASE, 0x400000, PTE_R | PTE_W, SUPERPAGE);
+    kvmmap(kpgtbl, PLIC_BASE, PLIC_BASE, 0x400000, PTE_R | PTE_W | PTE_A | PTE_D, SUPERPAGE);
     // a rough handler
 #define QSPI_2_BASE ((unsigned int)0x10050000)
-    kvmmap(kpgtbl, QSPI_2_BASE, QSPI_2_BASE, PGSIZE, PTE_R | PTE_W, COMMONPAGE);
+    kvmmap(kpgtbl, QSPI_2_BASE, QSPI_2_BASE, PGSIZE, PTE_R | PTE_W | PTE_A | PTE_D, COMMONPAGE);
 #endif
 
     // map kernel text executable and read-only.
     vaddr_t super_aligned_sz = SUPERPG_DOWN((uint64)etext - KERNBASE);
     if (super_aligned_sz != 0) {
-        kvmmap(kpgtbl, KERNBASE, KERNBASE, super_aligned_sz, PTE_R | PTE_X, SUPERPAGE);
+        kvmmap(kpgtbl, KERNBASE, KERNBASE, super_aligned_sz, PTE_R | PTE_X | PTE_A | PTE_D, SUPERPAGE);
     }
-    kvmmap(kpgtbl, KERNBASE + super_aligned_sz, KERNBASE + super_aligned_sz, (uint64)etext - KERNBASE - super_aligned_sz, PTE_R | PTE_X, COMMONPAGE);
+    kvmmap(kpgtbl, KERNBASE + super_aligned_sz, KERNBASE + super_aligned_sz, (uint64)etext - KERNBASE - super_aligned_sz, PTE_R | PTE_X | PTE_A | PTE_D, COMMONPAGE);
 
     // map kernel data and the physical RAM we'll make use of.
     super_aligned_sz = SUPERPG_DOWN(PHYSTOP - (uint64)etext);
-    kvmmap(kpgtbl, (uint64)etext, (uint64)etext, PHYSTOP - (uint64)etext - super_aligned_sz, PTE_R | PTE_W, COMMONPAGE);
-    kvmmap(kpgtbl, SUPERPG_ROUNDUP((uint64)etext), SUPERPG_ROUNDUP((uint64)etext), super_aligned_sz, PTE_R | PTE_W, SUPERPAGE);
+    kvmmap(kpgtbl, (uint64)etext, (uint64)etext, PHYSTOP - (uint64)etext - super_aligned_sz, PTE_R | PTE_W | PTE_A | PTE_D, COMMONPAGE);
+    kvmmap(kpgtbl, SUPERPG_ROUNDUP((uint64)etext), SUPERPG_ROUNDUP((uint64)etext), super_aligned_sz, PTE_R | PTE_W | PTE_A | PTE_D, SUPERPAGE);
 
     // map the trampoline for trap entry/exit to
     // the highest virtual address in the kernel.
-    kvmmap(kpgtbl, TRAMPOLINE, (uint64)trampoline, PGSIZE, PTE_R | PTE_X, COMMONPAGE);
+    kvmmap(kpgtbl, TRAMPOLINE, (uint64)trampoline, PGSIZE, PTE_R | PTE_X | PTE_A | PTE_D, COMMONPAGE);
 
     // allocate and map a kernel stack for each process.
     tcb_mapstacks(kpgtbl);
 
     // debug user program
-    kvmmap(kpgtbl, 0, START_MEM, PGSIZE * 1000, PTE_R | PTE_W, 0);
+    kvmmap(kpgtbl, 0, START_MEM, PGSIZE * 1000, PTE_R | PTE_W | PTE_A | PTE_D, 0);
 
     // vmprint(kpgtbl, 1, 0, 0, 0);
     return kpgtbl;

@@ -27,7 +27,7 @@ void tcb_mapstacks(pagetable_t kpgtbl) {
         if (pa == 0)
             panic("kalloc");
         uint64 va = KSTACK((int)(t - thread));
-        kvmmap(kpgtbl, va, (uint64)pa, PGSIZE, PTE_R | PTE_W, COMMONPAGE);
+        kvmmap(kpgtbl, va, (uint64)pa, PGSIZE, PTE_R | PTE_W | PTE_A | PTE_D, COMMONPAGE);
     }
 }
 

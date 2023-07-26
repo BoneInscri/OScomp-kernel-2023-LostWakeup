@@ -53,12 +53,12 @@ void hart_start() {
     }
 }
 
-extern char bss_start[]; // Start address of .sbss section
-extern char bss_end[];       // End address of .bss section
-static void clear_bss() {
-    /* clear bss */
-    memset((void *)bss_start, 0, bss_end - bss_start);
-}
+extern uint64 bss_start[]; // Start address of .sbss section
+extern uint64 bss_end[];       // End address of .bss section
+// static void clear_bss() {
+//     /* clear bss */
+//     memset((void *)bss_start, 0, bss_end - bss_start);
+// }
 
 extern int panicked;
 
@@ -91,7 +91,16 @@ void _printptr(unsigned long x) {
 // start() jumps here in supervisor mode on all CPUs.
 void main(uint64 hartid) {
     // clear bss section
-    clear_bss();
+    _printptr((uint64)bss_start);
+    _printptr((uint64)bss_end);
+    for (uint64 *i = bss_start; i < bss_end; i++) {
+        if (i == (uint64 *)stack0) {
+            i += (4096 * NCPU) / 8;
+        }
+        // _printptr((uint64)i);
+        *i = 0;
+    }
+    // clear_bss();
     __puts("bss section cleared\n");
 
     if (panicked == 0 ) {
