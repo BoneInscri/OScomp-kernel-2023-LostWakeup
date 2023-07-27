@@ -302,9 +302,17 @@ void panic(char *s) {
     printf("panic: ");
     printf(s);
     printf("\n");
+
+#ifdef SIFIVE_B
+    END_TEST();
+    for (;;) 
+        ;
+#else
     panicked = 1; // freeze uart output from other CPUs
+
     for (;;)
         ;
+#endif
 }
 
 void printfinit(void) {

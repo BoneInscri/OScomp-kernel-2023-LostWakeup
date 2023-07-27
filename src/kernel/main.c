@@ -44,6 +44,7 @@ int debug_lock = 0;
 int first_core = 1;
 int first_hartid = 0;
 void hart_start() {
+return;
     for (int i = 0; i < NCPU; i++) {
         if (i != first_hartid) {
             if (sbi_hart_start(i, (uint64)_entry, 0) != SBI_SUCCESS) {
@@ -128,7 +129,7 @@ void main(uint64 hartid) {
 
         printf("\nkernel is booting\n\n");
 // __printf("%p\n",&panicked);
-
+// panic("a try");
         null_zero_dev_init();
 
 

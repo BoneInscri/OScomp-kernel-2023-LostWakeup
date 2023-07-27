@@ -22,12 +22,20 @@ int fat32_fs_mount(int dev, struct _superblock *sb) {
 
     /* read boot sector in sector 0 */
     struct buffer_head *bp;
+
+static int bread_ctr = 0;
+printf("ready to bread : %d\n", ++bread_ctr);
     bp = bread(dev, SECTOR_BPB);
+printf("bread %d success\n",bread_ctr);
+
     fat32_boot_sector_parser(sb, (fat_bpb_t *)bp->data);
     brelse(bp);
 
     /* read fsinfo sector in sector 1 */
+printf("ready to bread : %d\n", ++bread_ctr);
     bp = bread(dev, SECTOR_FSINFO);
+printf("bread %d success\n",bread_ctr);
+
     fat32_fsinfo_parser(sb, (fsinfo_t *)bp->data);
     brelse(bp);
 

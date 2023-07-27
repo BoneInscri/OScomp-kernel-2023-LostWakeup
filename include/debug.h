@@ -3,6 +3,10 @@
 
 #include "common.h"
 
+#ifdef SIFIVE_B
+    #define END_TEST()  printf("!TEST FINISH!\n");
+#endif
+
 extern void __puts(const char *);      // use sbi
 extern void _printptr(unsigned long ); // use sbi
 

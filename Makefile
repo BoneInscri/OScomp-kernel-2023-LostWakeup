@@ -231,7 +231,7 @@ all: os.bin
 # all: kernel-qemu image
 # 	$(QEMU) $(QEMUOPTS)
 os.bin: kernel-qemu
-	$(OBJCOPY) -O binary kernel-qemu /srv/tftp/u2/os.bin
+	$(OBJCOPY) -O binary kernel-qemu os.bin
 
 kernel: kernel-qemu
 	$(QEMU) $(QEMUOPTS)

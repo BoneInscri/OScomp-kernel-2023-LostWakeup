@@ -20,9 +20,14 @@
 
 uint8 polltest(size_t *ptimer, uint8 tar, uint8 mask, char *msg) {
     uint8 data;
-    size_t timer = ptimer ? *ptimer : 10;
+    size_t timer = ptimer ? *ptimer : 1000;
+    int debug = 0;
+// if (strstr(msg,"cmd_read_mutiple_block")) printf("spi_read : 0x%x\n",data); // 从打印数据来看是会读到 0x5
+if (strstr(msg,"read_mutiple_block fail!")) debug = 1;
+    
     while (timer) {
         data = spi_read();
+if (debug) printf("spi_read : 0x%x\n",data); 
         if ((data & mask) == tar) {
             break;
         }
@@ -134,7 +139,7 @@ static void __sdcard_cmd(uint8 cmd, uint32 arg, uint8 crc) {
     ASSERT(cmd < 64);
 
     QSPI2_CSMODE = CSMODE_HOLD; // 设置为 HOLD 模式
-
+    
     spi_write(0x40 | cmd);
     spi_write(arg >> 24);
     spi_write(arg >> 16);
@@ -164,7 +169,7 @@ int R1_response(uint8 *cmdix, uint8 *crc, uint8 *card_status) {
     // ASSERT(crc7_end & 0x1 ); // end bit should be 1
 
     wmb();
-    
+    spi_write(0xff);
     QSPI2_CSMODE = CSMODE_AUTO; // 设置回 AUTO 模式
 
     if (crc7_end & 0x1) {
@@ -325,7 +330,7 @@ int cmd_set_blocklen(uint blksize) {
     uint32 arg = blksize;
     uint8 crc = gen_crc(cmd, arg);
 
-    int ret;
+    int ret = 0;
     uint8 cmdix;
     uint32 card_status = 0;
     uint8 crc_ret = 0;
@@ -359,7 +364,7 @@ int cmd_read_single_block(uint sector) {
     // while (spi_read() >= 0x40) {    // wait for b'00xx_xxxx
     //     ;
     // }
-    polltest(NULL,0x00,0xC0, "sdcard::cmd_read_single_block: wait too long!");
+    polltest(NULL,0x00,0x80, "sdcard::cmd_read_single_block: wait too long!");
 
 
     // ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status);
@@ -479,7 +484,7 @@ int cmd_app() {
 
 // CMD58  R3 响应
 int cmd_read_ocr(uint8 *ccr) {
-return 0;
+// return 0;
     const uint8 cmd = SD_CMD58;
     uint32 arg = 0;
     uint8 crc = 0x7E;
@@ -560,7 +565,11 @@ int cmd_sd_send_op_cond() {
 
 static int __sd_init() {
     // QSPI2_Init(2399200);
+printf("ready to enter QSPI2_Init...\n");
+
     QSPI2_Init();
+printf("QSPI2_Init [ok]\n");
+
     int timer = 100;
     // SD卡复位 CMD0
     while (--timer && cmd_go_idle_state() < 0) {
@@ -607,7 +616,7 @@ static int __sd_init() {
     }
 
     // 查询 OCR 的 CCS位 CMD58
-    // timer = 100;
+    timer = 100;
     // uint8 ccs = 0;
 
 // #ifndef SIFIVE_U
@@ -616,22 +625,24 @@ static int __sd_init() {
 //     }
 //     if (!timer) {
 //         // QEMU seems not supporting this cmd
-//         // panic("[SD card]CMD58 error!\n");
+//         // panic("[SD card]cmd_read_ocr error!\n");
 //         ;
+//     } else {
+//         printf("SD card:cmd58 cmd_read_ocr [ok]\n");
 //     }
 // #endif
 
     // 设置读写块长度 CMD16 (若为 SDHC或 SDXC则 block length is fixed to 512 Bytes)
     // if (!ccs) {
-        timer = 100;
-        while (--timer && cmd_set_blocklen(BSIZE) < 0) {
-            ;
-        }
-        if (!timer) {
-            panic("[SD card]cmd_set_blocklen error!\n");
-        } else {
-            printf("SD card:cmd16 set_blocklen [ok]\n");
-        }
+    timer = 100;
+    while (--timer && cmd_set_blocklen(BSIZE) < 0) {
+        ;
+    }
+    if (!timer) {
+        panic("[SD card]cmd_set_blocklen error!\n");
+    } else {
+        printf("SD card:cmd16 set_blocklen [ok]\n");
+    }
     // }
 
     // 读取 CSD， 获取存储卡信息 CMD9
@@ -639,7 +650,6 @@ static int __sd_init() {
 
     for (int _ = 0; _ != 11; ++_) {;}
     
-    QSPI2_SCKDIV = 0;
     printf("The SD card is initialized\n");
     return 0;
 }
@@ -651,7 +661,8 @@ void sdcard_disk_init() {
     return;
 }
 
-
+// seems to have bug
+/*
 static void __sd_single_read(void *addr, uint sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
@@ -701,7 +712,7 @@ retry:
             goto retry;
         } 
         else {
-            panic("sdcard single read fail!");
+            panic("sdcard single read fail: crc error!");
         }
     }
 
@@ -710,11 +721,13 @@ retry:
 
 
     // cmd_stop_transmission();
+    spi_write(0xff);
     QSPI2_CSMODE = CSMODE_AUTO;
     
     
     return;
 }
+*/
 
 static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
     volatile uint8 *pos;
@@ -722,7 +735,8 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
 
     // 发送 CMD18
     cmd_read_mutiple_block(sec);
-    spi_write(0xff);        // 发送一个字节的时钟
+    for (int _ = 0; _ != 10; ++_) {;}
+    // spi_write(0xff);        // 发送一个字节的时钟
 
     // while ( --timer && cmd_read_mutiple_block(sec) < 0) {
     //     ;
@@ -868,7 +882,9 @@ extern void dma_req(uint64 pa_des, uint64 pa_src, uint32 nr_bytes );
 void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
     sema_wait(&sdcard_disk.mutex_disk);
     if (nr_sec == 1) {
-        __sd_single_read(addr, sec);
+        // __sd_single_read(addr, sec);
+        __sd_multiple_read(addr, sec, 1);
+
 
 /*
         // DMA 测试

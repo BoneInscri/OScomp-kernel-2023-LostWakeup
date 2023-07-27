@@ -224,6 +224,7 @@ void userinit(void) {
 
 // init proc based on FAT32 file system
 void init_ret(void) {
+printf("enter init_ret\n");
     extern struct _superblock fat32_sb;
     fat32_fs_mount(ROOTDEV, &fat32_sb); // initialize fat32 superblock obj and root inode obj.
     proc_current()->cwd = fat32_sb.root->i_op->idup(fat32_sb.root);
