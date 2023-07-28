@@ -22,8 +22,9 @@ uint8 polltest(size_t *ptimer, uint8 tar, uint8 mask, char *msg) {
     uint8 data;
     size_t timer = ptimer ? *ptimer : 1000;
     int debug = 0;
-// if (strstr(msg,"cmd_read_mutiple_block")) printf("spi_read : 0x%x\n",data); // 从打印数据来看是会读到 0x5
-if (strstr(msg,"read_mutiple_block fail!")) debug = 1;
+// if (strstr(msg,"cmd_read_mutiple_block: wait too long!")) debug = 1;
+if (strstr(msg,"R3 wait too long")) debug = 1;
+// if (strstr(msg,"read_mutiple_block fail!")) debug = 1;
     
     while (timer) {
         data = spi_read();
@@ -139,7 +140,7 @@ static void __sdcard_cmd(uint8 cmd, uint32 arg, uint8 crc) {
     ASSERT(cmd < 64);
 
     QSPI2_CSMODE = CSMODE_HOLD; // 设置为 HOLD 模式
-    
+
     spi_write(0x40 | cmd);
     spi_write(arg >> 24);
     spi_write(arg >> 16);
@@ -185,26 +186,42 @@ int R1_response(uint8 *cmdix, uint8 *crc, uint8 *card_status) {
 // 针对 CMD58, READ OCR 寄存器的响应
 int R3_response(uint8 *ocr) {
     uint8 res_end;
-
     // do {
     //     data = spi_read();
     // } while (data >= 0x40 && ( (data & 1) == RES_IX_IDLE) ); // wait for b'0000_0X01
-    polltest(NULL, RES_IX_IDLE, 0xf1, "R3 wait too long!");
+    polltest(NULL, 0, 0xff, "R3 wait too long!");
 
-    for (int i = 3; i >= 0; --i) {
+    for (int i = 3; i >= 0; --i) {  
         ocr[i] = spi_read();
+    }
+
+    int rc = 0;
+    if ( !(ocr[3] & 0x80) ) {    /* Power up status */ // 上电没完成时 第31位设置为0
+        rc = -1;                
     }
 
     res_end = spi_read(); // b'1111_1111
 
     wmb();
+    spi_write(0xff);
     QSPI2_CSMODE = CSMODE_AUTO; // 设置回 AUTO 模式
 
     if (res_end & 0x1) {
-        return 0;
+        ;
     } else {
-        return -1;
+        rc = -1;
     }
+    return rc;
+
+  // int rc;
+  // rc = (sd_cmd(spi, SD_CMD(SD_CMD_READ_OCR), 0, 0xFD) != 0x00);
+  // rc |= ((sd_dummy(spi) & 0x80) != 0x80); /* Power up status */
+  // sd_dummy(spi); /* Supported voltages */
+  // sd_dummy(spi); /* Supported voltages */
+  // sd_dummy(spi); /* Supported voltages */
+  // sd_cmd_end(spi);
+  // return rc;
+
 }
 
 // 针对 CMD8 的响应
@@ -252,14 +269,18 @@ int cmd_go_idle_state() {
     uint8 crc = 0x4A;
     // ASSERT(gen_crc(cmd, arg) == crc);
 
-    int ret;
+    int ret = 0;
+    // /*
     uint8 cmdix;
     uint32 card_status = 0;
     uint8 crc_ret = 0;
 
     __sdcard_cmd(cmd, arg, crc);
     ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status);
-
+    // */
+    if (cmdix != RES_IX_IDLE) {
+        ret = -1;
+    }
     return ret;
 
 }
@@ -392,7 +413,7 @@ int cmd_read_mutiple_block(uint sector) {
     // while (spi_read() >= 0x40 && --timer) {     // wait for b'00xx_xxxx
     //     ;
     // }
-    polltest(NULL,0x00,0xC0, "sdcard::cmd_read_mutiple_block: wait too long!");
+    polltest(NULL,0x00,0xff, "sdcard::cmd_read_mutiple_block: wait too long!");
 
     // ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status);
 
@@ -496,21 +517,23 @@ int cmd_read_ocr(uint8 *ccr) {
     __sdcard_cmd(cmd, arg, crc);
     ret = R3_response((uint8 *)&ocr);
 
+// printf("cmd_read_ocr: ocr = 0x%x\n",ocr);
     if ((int)ocr >= 0) {
         printf("[SD card] ERROR! 上电未完成!\n");
         ret = -1;
     } else {
         if (ocr & (0x1 << 30)) {        // CCS bit
             *ccr = 1;
-            printf("[SD card]It's SDHC or SDXC. (大容量卡)\n");
+            printf("[SD card]It's SDHC or SDXC.大容量卡\n");
             ;
         } else {
             *ccr = 0;
-            printf("[SD card]It's SDSD. (小容量卡，<= 2GB)\n");
+            printf("[SD card]It's SDSD. 小容量卡，<= 2GB\n");
         }
     }
     
     return ret;
+
 }
 
 // CMD59  R1 响应
@@ -543,24 +566,47 @@ int cmd_crc_on_off(int on) {
 int cmd_sd_send_op_cond() {
     const uint8 cmd = SD_ACMD41;
     uint32 arg = 0x1 << 30;
-    uint8 crc = gen_crc(cmd, arg);
+    uint8 crc = 0x3B;
 
-    int ret;
-    uint32 ocr = 0;
+    int ret = 0;
 
-    if ( cmd_app() < 0 ) {
-        return -1;
-    }
-    __sdcard_cmd(cmd, arg, crc);
-    ret = R3_response((uint8*)&ocr);
-    if ( (int)ocr < 0 ) {
-        // ok, busy bit is 1
-        // card initialization finished
-        ;
-    } else {
+    // uint32 ocr = 0;
+    // if ( cmd_app() < 0 ) {
+    //     return -1;
+    // }
+    // __sdcard_cmd(cmd, arg, crc);
+    // // ret = R3_response((uint8*)&ocr);
+    
+    // if ( (int)ocr < 0 ) {
+    //     // ok, busy bit is 1
+    //     // card initialization finished
+    //     ;
+    // } else {
+    //     ret = -1;
+    // }
+    // return ret;   
+
+    int rc;
+    do {
+        // 没有使用 R3 响应
+        cmd_app();
+        __sdcard_cmd(cmd, arg, crc);
+        rc = polltest(NULL,0x00,0x80, "cmd_sd_send_op_cond: wait response too long!");
+        spi_write(0xff);
+        QSPI2_CSMODE = CSMODE_AUTO; 
+    } while (rc == RES_IX_IDLE);
+
+    if (rc != 0) {
         ret = -1;
     }
-    return ret;   
+    return ret;
+//   do {
+//     sd_cmd55(spi);
+//     r = sd_cmd(spi, SD_CMD(SD_CMD_APP_SEND_OP_COND), 0x40000000, 0x77); /* HCS = 1 */
+//     sd_cmd_end(spi);
+//   } while (r == SD_RESPONSE_IDLE);
+//   return (r != 0x00);
+
 }
 
 static int __sd_init() {
@@ -569,6 +615,8 @@ printf("ready to enter QSPI2_Init...\n");
 
     QSPI2_Init();
 printf("QSPI2_Init [ok]\n");
+    QSPI2_SCKDIV = 3000;
+
 
     int timer = 100;
     // SD卡复位 CMD0
@@ -617,19 +665,19 @@ printf("QSPI2_Init [ok]\n");
 
     // 查询 OCR 的 CCS位 CMD58
     timer = 100;
-    // uint8 ccs = 0;
+    uint8 ccs = 0;
 
 // #ifndef SIFIVE_U
-//     while (--timer && cmd_read_ocr(&ccs) < 0) {
-//         ;
-//     }
-//     if (!timer) {
-//         // QEMU seems not supporting this cmd
-//         // panic("[SD card]cmd_read_ocr error!\n");
-//         ;
-//     } else {
-//         printf("SD card:cmd58 cmd_read_ocr [ok]\n");
-//     }
+    while (--timer && cmd_read_ocr(&ccs) < 0) {
+        ;
+    }
+    if (!timer) {
+        // QEMU seems not supporting this cmd
+        panic("[SD card]cmd_read_ocr error!\n");
+        ;
+    } else {
+        printf("SD card:cmd58 cmd_read_ocr [ok]\n");
+    }
 // #endif
 
     // 设置读写块长度 CMD16 (若为 SDHC或 SDXC则 block length is fixed to 512 Bytes)
@@ -647,6 +695,7 @@ printf("QSPI2_Init [ok]\n");
 
     // 读取 CSD， 获取存储卡信息 CMD9
     // TODO()
+    QSPI2_SCKDIV = 60;
 
     for (int _ = 0; _ != 11; ++_) {;}
     
