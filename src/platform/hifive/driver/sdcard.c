@@ -15,20 +15,22 @@
     >> https://www.docin.com/p-645567037.html?docfrom=rrela             【SD卡规范V4.1】
     >> http://www.ip33.com/crc.html                                     【循环冗余校验码计算工具】
     >> https://blog.csdn.net/qq_44868609/article/details/105057068
+    >> https://www.docin.com/p-645567037.html?docfrom=rrela             【SD 2.0 协议英文】
     ...
 */
 
 uint8 polltest(size_t *ptimer, uint8 tar, uint8 mask, char *msg) {
     uint8 data;
     size_t timer = ptimer ? *ptimer : 1000;
-    int debug = 0;
+    // int debug = 0;
 // if (strstr(msg,"cmd_read_mutiple_block: wait too long!")) debug = 1;
-if (strstr(msg,"R3 wait too long")) debug = 1;
+// if (strstr(msg,"R3 wait too long")) debug = 1;
 // if (strstr(msg,"read_mutiple_block fail!")) debug = 1;
+// if (strstr(msg,"sd_single_write:write failed!")) debug = 1;
     
     while (timer) {
         data = spi_read();
-if (debug) printf("spi_read : 0x%x\n",data); 
+// if (debug) printf("spi_read : 0x%x\n",data); 
         if ((data & mask) == tar) {
             break;
         }
@@ -434,17 +436,19 @@ int cmd_write_block(uint sector) {
     uint32 arg = sector;
     uint8 crc = gen_crc(cmd, arg);
     
-    int ret;
-    uint8 cmdix;
-    uint32 card_status = 0;
-    uint8 crc_ret = 0;
+    int ret = 0;
+    // uint8 cmdix;
+    // uint32 card_status = 0;
+    // uint8 crc_ret = 0;
 
     __sdcard_cmd(cmd, arg, crc);
-    ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status);
+    // ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status);
 
-    if (cmdix != 0) {
-        ret = -1;
-    }
+    // if (cmdix != 0) {
+    //     ret = -1;
+    // }
+    polltest(NULL,0x00,0xff, "sdcard::cmd_write_block: wait too long!");
+
 
     return ret;
 }
@@ -641,16 +645,16 @@ printf("QSPI2_Init [ok]\n");
     }
     
     // 开启 CRC CMD59 
-    timer = 100;
-    while (--timer && cmd_crc_on_off(1) < 0) {
-        ;
-    }
-    if (!timer) {
-        // QEMU seems not supporting this cmd
-        panic("[SD card]cmd_crc_on_off error!\n");
-    } else {
-        printf("SD card:cmd59 crc_on_off [ok]\n");
-    }
+    // timer = 100;
+    // while (--timer && cmd_crc_on_off(1) < 0) {
+    //     ;
+    // }
+    // if (!timer) {
+    //     // QEMU seems not supporting this cmd
+    //     panic("[SD card]cmd_crc_on_off error!\n");
+    // } else {
+    //     printf("SD card:cmd59 crc_on_off [ok]\n");
+    // }
 
     // SD卡初始化 ACMD41 
     timer = 10;
@@ -711,7 +715,7 @@ void sdcard_disk_init() {
 }
 
 // seems to have bug
-/*
+// /*
 static void __sd_single_read(void *addr, uint sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
@@ -776,7 +780,7 @@ retry:
     
     return;
 }
-*/
+// */
 
 static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
     volatile uint8 *pos;
@@ -784,8 +788,8 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
 
     // 发送 CMD18
     cmd_read_mutiple_block(sec);
-    for (int _ = 0; _ != 10; ++_) {;}
-    // spi_write(0xff);        // 发送一个字节的时钟
+    // for (int _ = 0; _ != 10; ++_) {;}
+    spi_write(0xff);        // 发送一个字节的时钟
 
     // while ( --timer && cmd_read_mutiple_block(sec) < 0) {
     //     ;
@@ -852,8 +856,11 @@ static void __sd_single_write(void *addr, uint sec) {
         ;
     }
     if (!timer) panic("__sd_single_write failed!");
+    for (int _ = 0; _ != 3; ++_) {
+        spi_write(0xff);        // 发送多个时钟
+    }
 
-    QSPI2_CSMODE = CSMODE_HOLD; 
+    // QSPI2_CSMODE = CSMODE_HOLD; 
     // 发送写单块开始字节 0xFE
     spi_write(0xFE);
 
@@ -868,7 +875,7 @@ static void __sd_single_write(void *addr, uint sec) {
     spi_write(0xff);
 
     // 连续读直到读到 XXX00101 表示数据写入成功
-    polltest(NULL, 0x5, 0x15, "sd_single_write:write failed!");
+    polltest(NULL, 0x5, 0x1f, "sd_single_write:write failed!");
 
     // 继续读进行忙检测 (读到 0x00 表示SD卡正忙)，当读到 0xff 表示写操作完成
     polltest(NULL, 0xFF, 0xff, "sd_single_write:busytest failed!");
@@ -910,7 +917,7 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
         spi_write(0xff);
 
         // 6.连续读直到读到 XXX00101 表示数据写入成功
-        polltest(NULL, 0x5, 0x15, "sd_multiple_write:write failed!");
+        polltest(NULL, 0x5, 0x1f, "sd_multiple_write:write failed!");
 
         // 7.继续读进行忙检测，直到读到 0xFF 表示写操作完成
         polltest(NULL, 0xFF, 0xff, "sd_multiple_write:write failed!");
@@ -930,10 +937,45 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
 extern void dma_req(uint64 pa_des, uint64 pa_src, uint32 nr_bytes );
 void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
     sema_wait(&sdcard_disk.mutex_disk);
+
+printf("nr_sec = %d\n",nr_sec);
     if (nr_sec == 1) {
         // __sd_single_read(addr, sec);
-        __sd_multiple_read(addr, sec, 1);
+        // __sd_multiple_read(addr, sec, 1);
 
+
+        // just for test
+        // __sdRead(addr, sec, 2);
+// /*
+        printf("SD card I/O test ...\n");
+
+        // 单块读写连续性测试
+        for ( int repeat = 1; repeat <= 114; ++repeat) {
+            char data_tmp[BSIZE] = {0};
+            __sd_single_read(addr,sec);
+            memmove(data_tmp,addr,BSIZE);
+            __sd_single_write(data_tmp,sec);
+            __sd_single_read(addr,sec);
+            ASSERT(!memcmp(addr, data_tmp,BSIZE));
+printf("No.%d [pass]\n",repeat);
+        }
+
+        // 多块读写连续性测试
+        // __sd_multiple_write(addr,sec,1024);     // seem to fail
+
+        for (int nr_sec = 2; nr_sec <= 514; nr_sec *= 2) {
+            char *data_tmp = (char*)kzalloc(nr_sec * BSIZE);
+            __sd_multiple_read(addr, sec,nr_sec);        // 填充进 addr
+            memmove(data_tmp,addr,nr_sec*BSIZE);
+            __sd_multiple_write(data_tmp,sec,nr_sec);
+            __sd_multiple_read(addr,sec,nr_sec);
+            ASSERT(!memcmp(addr, data_tmp, nr_sec * BSIZE));
+            kfree(data_tmp);
+printf("nr_sec = %d [pass]\n",nr_sec);
+        }
+
+        printf("SD card I/O test [ok]\n");
+// */
 
 /*
         // DMA 测试
@@ -952,34 +994,6 @@ void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
         kfree(data_tmp);
     }
 */   // end DMA 测试
-
-        // just for test
-        // __sdRead(addr, sec, 2);
-/*
-        // 单块读写连续性测试
-        for ( int repeat = 0; repeat != 114; ++repeat) {
-            char data_tmp[BSIZE] = {0};
-            __sd_single_read(addr,sec);
-            memmove(data_tmp,addr,BSIZE);
-            __sd_single_write(data_tmp,sec);
-            __sd_single_read(addr,sec);
-            ASSERT(!memcmp(addr, data_tmp,BSIZE));
-        }
-
-        // 多块读写连续性测试
-        // __sd_multiple_write(addr,sec,1024);     // seem to fail
-
-        for (int nr_sec = 2; nr_sec <= 514; nr_sec *= 2) {
-            char *data_tmp = (char*)kzalloc(nr_sec * BSIZE);
-            __sd_multiple_read(addr, sec,nr_sec);        // 填充进 addr
-            memmove(data_tmp,addr,nr_sec*BSIZE);
-            __sd_multiple_write(data_tmp,sec,nr_sec);
-            __sd_multiple_read(addr,sec,nr_sec);
-            ASSERT(!memcmp(addr, data_tmp, nr_sec * BSIZE));
-            kfree(data_tmp);
-        }
-*/
-
         
 
     } else {
@@ -1011,12 +1025,13 @@ void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {
 #ifdef SIFIVE_U
     sec *= BSIZE;
 #endif
-
+    push_off();
     if (write) {
         sdcard_disk_write(bio_vec->data, sec, nr_sec);
     } else {
         sdcard_disk_read(bio_vec->data, sec, nr_sec);
     }
+    pop_off();
 
     return;
 }
