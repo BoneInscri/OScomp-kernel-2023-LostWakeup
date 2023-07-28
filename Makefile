@@ -204,7 +204,7 @@ CFLAGS += -DSIFIVE_U -DNCPU=2
 endif
 
 ifeq ($(PLATFORM), board_sifive_u)
-CFLAGS += -DSIFIVE_B -DNCPU=5
+CFLAGS += -DSIFIVE_B -DNCPU=1
 endif
 
 # try to generate a unique GDB port
@@ -231,7 +231,7 @@ all: os.bin
 # all: kernel-qemu image
 # 	$(QEMU) $(QEMUOPTS)
 os.bin: kernel-qemu
-	$(OBJCOPY) -O binary kernel-qemu /srv/tftp/u2/os.bin
+	$(OBJCOPY) -O binary kernel-qemu /srv/tftp/u2/vm.bin
 
 kernel: kernel-qemu
 	$(QEMU) $(QEMUOPTS)

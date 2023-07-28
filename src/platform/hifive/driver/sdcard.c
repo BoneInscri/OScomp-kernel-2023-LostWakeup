@@ -27,6 +27,7 @@ uint8 polltest(size_t *ptimer, uint8 tar, uint8 mask, char *msg) {
 // if (strstr(msg,"R3 wait too long")) debug = 1;
 // if (strstr(msg,"read_mutiple_block fail!")) debug = 1;
 // if (strstr(msg,"sd_single_write:write failed!")) debug = 1;
+// if (strstr(msg,"sd_multiple_write:write failed!")) debug = 1;
     
     while (timer) {
         data = spi_read();
@@ -904,8 +905,8 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
     do {
         // 发送若干时钟 
         // for (int _ = 0; _ != 10; ++_) { ; } // (也许这样可以)
-        // spi_write(0xff);        // 发送一个字节的时钟
-        // spi_write(0xff);        // 发送一个字节的时钟
+        spi_write(0xff);        // 发送一个字节的时钟
+        spi_write(0xff);        // 发送一个字节的时钟
 
         // 发送写多块开始字节 0xFC
         spi_write(0xFC);
@@ -924,7 +925,7 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
         polltest(NULL, 0x5, 0x1f, "sd_multiple_write:write failed!");
 
         // 继续读进行忙检测，直到读到 0xFF 表示写操作完成
-        polltest(NULL, 0xFF, 0xff, "sd_multiple_write:write failed!");
+        polltest(NULL, 0xFF, 0xff, "sd_multiple_write:busytest failed!");
 
     } while (--nr_sec);
 
@@ -932,8 +933,9 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
     spi_write(0xFD);
 
     // 进行忙检测直到读到 0xFF
-    polltest(NULL, 0xFF, 0xff, "sd_multiple_write:write failed!");
+    polltest(NULL, 0xFF, 0xff, "sd_multiple_write:write all failed!");
 
+    QSPI2_CSMODE = CSMODE_AUTO; // 设置回 AUTO 模式
 // printf("<== multiple_write %d\n",nr_sec);
     return;
 }
@@ -943,7 +945,7 @@ extern void dma_req(uint64 pa_des, uint64 pa_src, uint32 nr_bytes );
 void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
     sema_wait(&sdcard_disk.mutex_disk);
 
-printf("nr_sec = %d\n",nr_sec);
+// printf("nr_sec = %d\n",nr_sec);
     if (nr_sec == 1) {
         __sd_single_read(addr, sec);
         // __sd_multiple_read(addr, sec, 1);
@@ -1037,13 +1039,13 @@ void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {
     sec *= BSIZE;
 #endif
 
-    push_off();
+    // push_off();
     if (write) {
         sdcard_disk_write(bio_vec->data, sec, nr_sec);
     } else {
         sdcard_disk_read(bio_vec->data, sec, nr_sec);
     }
-    pop_off();
+    // pop_off();
 
     return;
 }

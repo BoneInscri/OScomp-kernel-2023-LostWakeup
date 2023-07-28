@@ -69,7 +69,7 @@ kvmmake(void) {
     tcb_mapstacks(kpgtbl);
 
     // debug user program
-    kvmmap(kpgtbl, 0, START_MEM, PGSIZE * 1000, PTE_R | PTE_W | PTE_A | PTE_D, 0);
+    // kvmmap(kpgtbl, 0, START_MEM, PGSIZE * 1000, PTE_R | PTE_W | PTE_A | PTE_D, 0);
 
     // vmprint(kpgtbl, 1, 0, 0, 0);
     return kpgtbl;
@@ -229,7 +229,7 @@ int mappages(pagetable_t pagetable, uint64 va, uint64 size, uint64 pa, int perm,
             Log("remap pa is %x", PTE2PA(*pte));
             panic("mappages: remap");
         }
-        *pte = PA2PTE(pa) | perm | PTE_V;
+        *pte = PA2PTE(pa) | perm | PTE_V | PTE_D | PTE_A;
         if (a == last)
             break;
         a += pgsize;
