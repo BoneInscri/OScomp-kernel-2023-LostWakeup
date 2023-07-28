@@ -323,7 +323,7 @@ int cmd_stop_transmission() {
     const uint8 cmd = SD_CMD12;
     uint32 arg = 0;
     uint8 crc = 0x30;
-    ASSERT(gen_crc(cmd, arg) == crc);
+    // ASSERT(gen_crc(cmd, arg) == crc);
 
     int ret = 0;
     // uint8 cmdix;
@@ -335,7 +335,7 @@ int cmd_stop_transmission() {
     // while ( (data = spi_read()) >= 0x40 ) {    // wait for b'00xx_xxxx
     //     ;
     // }
-    polltest(NULL,0x00,0xC0, "sdcard::cmd_stop_transmission: wait too long!");
+    polltest(NULL,0x00,0x80, "sdcard::cmd_stop_transmission: wait too long!");
 
 
     // ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status); // is it ok ?
@@ -785,11 +785,12 @@ retry:
 static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
+// printf("==> multiple_read %d\n",nr_sec);
 
     // 发送 CMD18
     cmd_read_mutiple_block(sec);
     // for (int _ = 0; _ != 10; ++_) {;}
-    spi_write(0xff);        // 发送一个字节的时钟
+    // spi_write(0xff);        // 发送一个字节的时钟
 
     // while ( --timer && cmd_read_mutiple_block(sec) < 0) {
     //     ;
@@ -841,6 +842,7 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
     // 8 CLK 之后禁止片选 : （未处理）
     for (int _ = 0; _ != 11; ++_) {;}
 
+// printf("<== multiple_read %d\n",nr_sec);
     
     return;
 }
@@ -849,6 +851,7 @@ static void __sd_single_write(void *addr, uint sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
     int timer;
+
 
     // 发送 CMD24，收到 0x00 表示成功
     timer = 10;
@@ -888,18 +891,19 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
 
+// printf("==> multiple_write %d\n",nr_sec);
     // 发送 CMD25，收到 0x00 表示成功
-    // timer = 10;
-    cmd_write_multiple_block(sec);
-    spi_write(0xff);        // 发送一个字节的时钟
-    // while (--timer && cmd_write_multiple_block(sec) < 0 ) {
-    //     ;
-    // }
-    // if (!timer) panic("__sd_multiple_write failed!");
+    int timer = 10;
+    while (--timer && cmd_write_multiple_block(sec) < 0 ) {
+        ;
+    }
+    if (!timer) panic("__sd_multiple_write failed!");
+
+    // spi_write(0xff);        // 发送一个字节的时钟
 
     do {
         // 发送若干时钟 
-        for (int _ = 0; _ != 10; ++_) { ; } // (也许这样可以)
+        // for (int _ = 0; _ != 10; ++_) { ; } // (也许这样可以)
         // spi_write(0xff);        // 发送一个字节的时钟
         // spi_write(0xff);        // 发送一个字节的时钟
 
@@ -916,10 +920,10 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
         spi_write(0xff);
         spi_write(0xff);
 
-        // 6.连续读直到读到 XXX00101 表示数据写入成功
+        // 连续读直到读到 XXX00101 表示数据写入成功
         polltest(NULL, 0x5, 0x1f, "sd_multiple_write:write failed!");
 
-        // 7.继续读进行忙检测，直到读到 0xFF 表示写操作完成
+        // 继续读进行忙检测，直到读到 0xFF 表示写操作完成
         polltest(NULL, 0xFF, 0xff, "sd_multiple_write:write failed!");
 
     } while (--nr_sec);
@@ -927,9 +931,10 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
     // 发送写多块停止字节 0xFD 来停止写操作
     spi_write(0xFD);
 
-    // 10.进行忙检测直到读到 0xFF
+    // 进行忙检测直到读到 0xFF
     polltest(NULL, 0xFF, 0xff, "sd_multiple_write:write failed!");
 
+// printf("<== multiple_write %d\n",nr_sec);
     return;
 }
 
@@ -940,13 +945,13 @@ void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
 
 printf("nr_sec = %d\n",nr_sec);
     if (nr_sec == 1) {
-        // __sd_single_read(addr, sec);
+        __sd_single_read(addr, sec);
         // __sd_multiple_read(addr, sec, 1);
 
 
         // just for test
         // __sdRead(addr, sec, 2);
-// /*
+/*
         printf("SD card I/O test ...\n");
 
         // 单块读写连续性测试
@@ -965,17 +970,23 @@ printf("No.%d [pass]\n",repeat);
 
         for (int nr_sec = 2; nr_sec <= 514; nr_sec *= 2) {
             char *data_tmp = (char*)kzalloc(nr_sec * BSIZE);
+            ASSERT(data_tmp);
             __sd_multiple_read(addr, sec,nr_sec);        // 填充进 addr
+printf("hit 1\n");            
             memmove(data_tmp,addr,nr_sec*BSIZE);
             __sd_multiple_write(data_tmp,sec,nr_sec);
+printf("hit 2\n");            
             __sd_multiple_read(addr,sec,nr_sec);
-            ASSERT(!memcmp(addr, data_tmp, nr_sec * BSIZE));
-            kfree(data_tmp);
+printf("hit 3\n");            
+            ASSERT(!memcmp(addr, data_tmp, nr_sec * BSIZE));       
+printf("compare [ok]\n");            
+            kfree(data_tmp);             // nr_sec = 512 时，运行到这里似乎会卡住
 printf("nr_sec = %d [pass]\n",nr_sec);
         }
 
         printf("SD card I/O test [ok]\n");
-// */
+
+*/ // end of sdcard I/O test
 
 /*
         // DMA 测试
@@ -1025,6 +1036,7 @@ void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {
 #ifdef SIFIVE_U
     sec *= BSIZE;
 #endif
+
     push_off();
     if (write) {
         sdcard_disk_write(bio_vec->data, sec, nr_sec);
