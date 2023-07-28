@@ -3,8 +3,8 @@
 
 # configuration ###############
 # PLATFORM ?= qemu_virt
-# PLATFORM ?= qemu_sifive_u
-PLATFORM ?= board_sifive_u
+PLATFORM ?= qemu_sifive_u
+# PLATFORM ?= board_sifive_u
 SUBMIT ?= 1
 ###############################
 
@@ -194,13 +194,13 @@ endif
 
 ifeq ($(PLATFORM), qemu_sifive_u)
 QEMUOPTS = -machine sifive_u -bios bootloader/sbi-sifive -kernel kernel-qemu -m 1G -nographic
-QEMUOPTS += -smp 2
+QEMUOPTS += -smp 5
 ifeq ($(SUBMIT), 1)
 QEMUOPTS += -drive file=sdcard.img,if=sd,format=raw
 else
 QEMUOPTS += -drive file=fat32.img,if=sd,format=raw
 endif
-CFLAGS += -DSIFIVE_U -DNCPU=2
+CFLAGS += -DSIFIVE_U -DNCPU=5
 endif
 
 ifeq ($(PLATFORM), board_sifive_u)
@@ -225,11 +225,12 @@ format:
 ##	$(QEMU) $(QEMUOPTS)
 
 # for sifive submit
-all: os.bin
+# all: os.bin
 
 
-# all: kernel-qemu image
-# 	$(QEMU) $(QEMUOPTS)
+all: kernel-qemu image
+	$(QEMU) $(QEMUOPTS)
+
 os.bin: kernel-qemu
 	$(OBJCOPY) -O binary kernel-qemu /srv/tftp/u2/vm.bin
 

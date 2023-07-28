@@ -44,18 +44,17 @@ int debug_lock = 0;
 int first_core = 1;
 int first_hartid = 0;
 void hart_start() {
-return;
-    for (int i = 0; i < NCPU; i++) {
+    for (int i = 1; i < NCPU; i++) {
         if (i != first_hartid) {
-            if (sbi_hart_start(i, (uint64)_entry, 0) != SBI_SUCCESS) {
-                panic("hart start failed");
-            }
+            uint64 mask = 1 << i;
+            sbi_hart_start(i, (uint64)_entry, 0);
+            sbi_send_ipi(&mask);
         }
     }
 }
 
 extern uint64 bss_start[]; // Start address of .sbss section
-extern uint64 bss_end[];       // End address of .bss section
+extern uint64 bss_end[];   // End address of .bss section
 // static void clear_bss() {
 //     /* clear bss */
 //     memset((void *)bss_start, 0, bss_end - bss_start);
@@ -79,35 +78,35 @@ void __puts(const char *s) {
 
 char _digits[] = "0123456789ABCDEF";
 void _printptr(unsigned long x) {
-  char buf[30];
-  int i;
-  for (i = 0; i < (sizeof(unsigned long) * 2); i++, x <<= 4)
-    buf[i] = _digits[x >> (sizeof(unsigned long) * 8 - 4)];
-  buf[i++] = '\n';
-  buf[i] = '\0';
-  __puts(buf);
-  sbi_putchar('\n');
+    char buf[30];
+    int i;
+    for (i = 0; i < (sizeof(unsigned long) * 2); i++, x <<= 4)
+        buf[i] = _digits[x >> (sizeof(unsigned long) * 8 - 4)];
+    buf[i++] = '\n';
+    buf[i] = '\0';
+    __puts(buf);
+    sbi_putchar('\n');
 }
 
 // start() jumps here in supervisor mode on all CPUs.
 void main(uint64 hartid) {
     if (first_core == 1) {
-            // clear bss section
-    _printptr((uint64)bss_start);
-    _printptr((uint64)bss_end);
-    for (uint64 *i = bss_start; i < bss_end; i++) {
-        if (i == (uint64 *)stack0) {
-            i += (4096 * NCPU) / 8;
+        // clear bss section
+        _printptr((uint64)bss_start);
+        _printptr((uint64)bss_end);
+        for (uint64 *i = bss_start; i < bss_end; i++) {
+            if (i == (uint64 *)stack0) {
+                i += (4096 * NCPU) / 8;
+            }
+            // _printptr((uint64)i);
+            *i = 0;
         }
-        // _printptr((uint64)i);
-        *i = 0;
-    }
-    // clear_bss();
-    __puts("bss section cleared\n");
+        // clear_bss();
+        __puts("bss section cleared\n");
 
-    if (panicked == 0 ) {
-        sbi_putchar('~');
-    }
+        if (panicked == 0) {
+            sbi_putchar('~');
+        }
 
         first_core = 0;
         first_hartid = hartid;
@@ -116,25 +115,25 @@ void main(uint64 hartid) {
         //     status[i] = sbi_hart_get_status(i);
         // }
 
-
         // console and printf
         consoleinit();
         printfinit();
 
-// printf("bss_start %p\n",bss_start);
-// printf("bss_end %p\n",bss_end);
-// printf("panicked = %d\n\n",panicked);
-// printf("&panicked = %p\n\n",&panicked);
-// panic("end");
+        // printf("bss_start %p\n",bss_start);
+        // printf("bss_end %p\n",bss_end);
+        // printf("panicked = %d\n\n",panicked);
+        // printf("&panicked = %p\n\n",&panicked);
+        // panic("end");
 
         printf("\nkernel is booting\n\n");
 // __printf("%p\n",&panicked);
 // panic("a try");
+        // __printf("%p\n",&panicked);
+
         null_zero_dev_init();
 
-
         hartinit();
-    
+
         debug_lock = 1;
 
         // Memory management
@@ -206,13 +205,15 @@ void main(uint64 hartid) {
 
         hart_start();
         printf("hart %d starting\n", cpuid());
+        // nextHart = (hartid & 3) + 1;
         started = 1;
     } else {
         while (atomic_read4((int *)&started) == 0)
             ;
-        hartinit();
         __sync_synchronize();
+
         printf("hart %d starting\n", cpuid());
+        hartinit();
         kvminithart();  // turn on paging
         trapinithart(); // install kernel trap vector
         plicinithart(); // ask PLIC for device interrupts

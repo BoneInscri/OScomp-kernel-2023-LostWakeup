@@ -64,4 +64,8 @@ static inline struct sbiret sbi_putchar(int ch) {
     return SBI_CALL_1(CONSOLE_PUT_CHAR_EXT, 0, ch);
 }
 
+#define SBI_SEND_IPI 4
+static inline void sbi_send_ipi(const uint64* hart_mask) {
+    SBI_CALL_1(SBI_SEND_IPI, 0, hart_mask);
+}
 #endif // __SBI_H__
