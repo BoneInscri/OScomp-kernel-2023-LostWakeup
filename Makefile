@@ -3,8 +3,8 @@
 
 # configuration ###############
 # PLATFORM ?= qemu_virt
-PLATFORM ?= qemu_sifive_u
-# PLATFORM ?= board_sifive_u
+# PLATFORM ?= qemu_sifive_u
+PLATFORM ?= board_sifive_u
 SUBMIT ?= 1
 ###############################
 
@@ -225,14 +225,14 @@ format:
 ##	$(QEMU) $(QEMUOPTS)
 
 # for sifive submit
-# all: os.bin
+all: os.bin
 
 
-all: kernel-qemu image
-	$(QEMU) $(QEMUOPTS)
+# all: kernel-qemu image
+# 	$(QEMU) $(QEMUOPTS)
 
 os.bin: kernel-qemu
-	$(OBJCOPY) -O binary kernel-qemu /srv/tftp/u2/vm.bin
+	$(OBJCOPY) -O binary kernel-qemu os.bin
 
 kernel: kernel-qemu
 	$(QEMU) $(QEMUOPTS)
