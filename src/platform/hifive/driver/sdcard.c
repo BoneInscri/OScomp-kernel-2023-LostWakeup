@@ -29,6 +29,7 @@ uint8 polltest(size_t *ptimer, uint8 tar, uint8 mask, char *msg) {
 // if (strstr(msg,"sd_single_write:write failed!")) debug = 1;
 // if (strstr(msg,"sd_multiple_write:write failed!")) debug = 1;
 // if (strstr(msg,"sd_single_write:busytest failed")) debug = 1;
+// if (strstr(msg,"sd_multiple_write:write all failed")) debug = 1;
     
     while (timer) {
         data = spi_read();
@@ -859,14 +860,17 @@ static void __sd_single_write(void *addr, uint sec) {
 
     // 发送 CMD24，收到 0x00 表示成功
     cmd_write_block(sec);
+
     // timer = 10;
     // while (--timer && cmd_write_block(sec) < 0 ) {
     //     ;
     // }
     // if (!timer) panic("__sd_single_write failed!");
-    for (int _ = 0; _ != 3; ++_) {
-        spi_write(0xff);        // 发送多个时钟
-    }
+    
+    spi_write(0xff);        // 发送多个时钟
+    // for (int _ = 0; _ != 3; ++_) {
+    //     spi_write(0xff);        // 发送多个时钟
+    // }
 
     // QSPI2_CSMODE = CSMODE_HOLD; 
     // 发送写单块开始字节 0xFE

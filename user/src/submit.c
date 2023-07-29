@@ -4,9 +4,15 @@
 #include "stdio.h"
 #include "string.h"
 
-
 // char *argv[] = {"/busybox/busybox", "sh", 0};
-char *envp[] = {"PATH=/", "LD_LIBRARY_PATH=/", 0};
+char *envp[] = {
+    "PATH=/",
+    "LD_LIBRARY_PATH=/",
+    "ENOUGH=3000",
+    "TIMING_O=7",
+    "LOOP_O=0",
+    NULL,
+};
 
 #define CONSOLE 1
 #define DEV_NULL 2
@@ -19,6 +25,7 @@ char *envp[] = {"PATH=/", "LD_LIBRARY_PATH=/", 0};
 #define CHECK(c, ...) ((c) ? 1 : (printf(#c "fail" __VA_ARGS__), exit(-1)))
 
 void runtest();
+
 
 int main(void) {
     print_vma();
@@ -35,6 +42,9 @@ int main(void) {
     printf("submit start\n");
     // CHECK(0 + 0, "%s\n", "test");
     CHECK(mkdir("/proc", 0666) == 0);
+    CHECK(mkdir("/var", 0666) == 0);
+    CHECK(mkdir("/var/tmp", 0666) == 0);
+    CHECK(mkdir("/var/tmp/lmbench", 0666) == 0);
     CHECK(mkdir("/proc/mounts", 0666) == 0);
     CHECK(openat(AT_FDCWD, "/proc/meminfo", O_RDWR | O_CREAT) > 0);
     CHECK(mkdir("/tmp", 0666) == 0);
@@ -53,8 +63,21 @@ int main(void) {
 }
 
 // char *testpath[] = {"./time-test", "busybox_testcode.sh", "libctest_testcode.sh", "lua_testcode.sh", "libc-bench"};
-char *testpath[] = {"./time-test", "busybox_testcode.sh", "lua_testcode.sh"};
+// char *testpath[] = {"./time-test", "busybox_testcode.sh", "lua_testcode.sh"};
+char *testpath[] = {
+    "./time-test",
+    "busybox_testcode.sh",
+    // "libctest_testcode.sh",
+    // "iozone_testcode.sh",
+    "lua_testcode.sh",
+    "libc-bench",
+    // "unixbench_testcode.sh",
+    "lmbench_testcode.sh",
+    "cyclictest_testcode.sh",
+};
 
+// char *testpath[] = {"./cyclictest_testcode.sh", "libc-bench"};
+// char *testpath[] = {"libctest_testcode.sh"};
 // char *testpath[] = {"unixbench_testcode.sh"};
 
 // number of elements in fixed-size array
@@ -62,6 +85,8 @@ char *testpath[] = {"./time-test", "busybox_testcode.sh", "lua_testcode.sh"};
 
 void runtest() {
     int pid;
+    
+    // while(1) {
     for (int i = 0; i < NELEM(testpath); i++) {
         pid = fork();
         if (pid < 0) {
@@ -80,4 +105,5 @@ void runtest() {
             }
         }
     }
+    // }
 }

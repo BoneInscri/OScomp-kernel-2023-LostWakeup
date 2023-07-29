@@ -154,6 +154,7 @@ void main(uint64 hartid) {
 
         // Memory management
         mm_init();
+        
         vmas_init();
 
         printf("\nmemory    [ok]\n");
@@ -216,7 +217,7 @@ void main(uint64 hartid) {
 #endif
 
         // pdflush kernel thread
-        // pdflush_init();
+        pdflush_init();
         __sync_synchronize();
 
         // nextHart = (hartid & 3) + 1;

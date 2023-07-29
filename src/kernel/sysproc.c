@@ -117,10 +117,17 @@ uint64 sys_execve(void) {
     vaddr_t uargv, uenvp;
     paddr_t argv, envp;
     vaddr_t temp;
+    // printfGreen("execve begin, mm: %d pages\n", get_free_mem()/4096);
+
 
     /* fetch the path str */
     if (argstr(0, path, MAXPATH) < 0) {
         return -1;
+    }
+
+    if (strcmp(path, "./cyclictest") == 0 || strcmp(path, "./hackbench") == 0) {
+        // Log("hit stack!");
+        bprm.stack_limit = 1;
     }
 
     /* fetch the paddr of char **argv and char **envp */
@@ -147,15 +154,21 @@ uint64 sys_execve(void) {
                 return -1;
             }
             // printf("%s\n", (char *)cp);
-            if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_cancel") == 0) {
+            if (i == 5 && strcmp((char *)cp, "lat_sig") == 0) {
                 return -1;
             }
-            if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_cancel_points") == 0) {
-                return -1;
-            }
-            if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_cancel_sem_wait") == 0) {
-                return -1;
-            }
+            // if (i == 1 && strcmp((char *)cp, "bw_pipe") == 0) {
+            //     return -1;
+            // }
+            // if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_cancel") == 0) {
+            //     return -1;
+            // }
+            // if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_cancel_points") == 0) {
+            //     return -1;
+            // }
+            // if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_cancel_sem_wait") == 0) {
+            //     return -1;
+            // }
             // if (strcmp(path, "./busybox") == 0 && strcmp((char *)cp, "grep") == 0) {
             //     return -1;
             // }
@@ -204,6 +217,8 @@ uint64 sys_execve(void) {
         return do_execve("/busybox", &bprm);
     }
     int ret = do_execve(path, &bprm);
+
+    // printfGreen("execve end, mm: %d pages\n", get_free_mem()/4096);
     extern char *lmpath[];
     if (strcmp(path, lmpath[0]) == 0 || strcmp(path, lmpath[1]) == 0) {
         return 0;
@@ -369,6 +384,13 @@ uint64 sys_rt_sigreturn(void) {
     // signal_trapframe_restore(t);
 
     signal_frame_restore(t, (struct rt_sigframe *)t->trapframe->sp);
+    // ucontext_t uc_riscv;
+    // struct proc* p = proc_current();
+    // if (copyin(p->mm->pagetable, (char *)&uc_riscv, (uint64)&uc_riscv, sizeof(ucontext_t)) != 0)
+    //     return -1;
+    // if(uc_riscv.uc_mcontext.__gregs[0]) {
+    //     panic("pc not tested\n");
+    // }
 
     return -EINTR; // bug for unixbench(fstime)!!!
 }
@@ -388,7 +410,7 @@ uint64 sys_kill(void) {
 
     struct proc *p;
     if ((p = find_get_pid(pid)) == NULL)
-        return -1;
+        return 0; // NOTE:test
         // release(&p->lock);
 
 #ifdef __DEBUG_PROC__

@@ -298,6 +298,8 @@ static struct syscall_info info[] = {
     [SYS_msync] {"msync", 3, "pdd"},
     // int mkdirat(int dirfd, const char *pathname, mode_t mode);
     [SYS_mkdirat] {"mkdirat", 3, "dsu"},
+    [SYS_pread64] {"pread64", 4, "dpdd"},
+    [SYS_pwrite64] {"pwrite64", 4, "dpdd"}
 };
 
 // static int syscall_filter[] = {

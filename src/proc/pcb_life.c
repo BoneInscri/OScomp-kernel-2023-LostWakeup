@@ -139,6 +139,9 @@ struct proc *alloc_proc(void) {
     // setitimer
     p->real_timer.expires = 0;
     p->real_timer.interval = 0;
+    p->stub_time = rdtime();
+    p->utime = 0;
+    p->stime = 0;
 
     // bug!!!
     INIT_LIST_HEAD(&p->real_timer.list);
@@ -259,6 +262,8 @@ void thread_forkret(void) {
 }
 
 int do_clone(uint64 flags, vaddr_t stack, uint64 ptid, uint64 tls, uint64 ctid) {
+
+    // printfGreen("clone start, mm: %d pages\n", get_free_mem()/4096);
     int pid;
     struct proc *p = proc_current();
     struct proc *np = NULL;
@@ -397,6 +402,7 @@ int do_clone(uint64 flags, vaddr_t stack, uint64 ptid, uint64 tls, uint64 ctid) 
     printfRed("clone : %d -> %d\n", p->pid, np->pid); // debug
 #endif
 
+    // printfGreen("clone end, mm: %d pages\n", get_free_mem()/4096);
     acquire(&t->lock);
     TCB_Q_changeState(t, TCB_RUNNABLE);
     release(&t->lock);
@@ -815,8 +821,8 @@ void uvminit(struct mm_struct *mm, uchar *src, uint sz) {
 
     // print_vma(&mm->head_vma);
     // stack
-    uvm_thread_stack(pagetable, 0);
-    if (vma_map(mm, USTACK, USTACK_PAGE * PGSIZE, PERM_READ | PERM_WRITE, VMA_STACK) < 0) {
+    uvm_thread_stack(pagetable, 10);
+    if (vma_map(mm, USTACK, 10 * PGSIZE, PERM_READ | PERM_WRITE, VMA_STACK) < 0) {
         panic("uvminit: vma_map failed");
     }
 
@@ -837,7 +843,7 @@ void oscomp_init(void) {
 
     // prepare for the very first "return" from kernel to user.
     t->trapframe->epc = 0;
-    t->trapframe->sp = USTACK + USTACK_PAGE * PGSIZE;
+    t->trapframe->sp = USTACK + 5 * PGSIZE;
 
     safestrcpy(p->name, "/init", 10);
     // acquire(&t->lock);

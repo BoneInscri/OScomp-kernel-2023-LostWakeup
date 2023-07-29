@@ -16,6 +16,7 @@
 #include "debug.h"
 #include "ipc/signal.h"
 #include "memory/vm.h"
+#include "memory/allocator.h"
 
 extern atomic_t ticks;
 extern struct cond cond_ticks;
@@ -141,6 +142,7 @@ uint64 sys_nanosleep(void) {
 }
 
 uint64 sys_shutdown() {
+    // printfGreen("mm: %d pages shutdown\n", get_free_mem()/4096);
     sbi_shutdown();
     panic("shutdown: can not reach here");
 }
@@ -556,8 +558,9 @@ int do_setitimer(int which, struct itimerval *value, struct itimerval *ovalue) {
         // bug like this : timer->count = interval ? 0 : -1;
         timer->interval = interval;
 
+        int rate = 1;
         // uint64 time_out = S_to_NS(dirty_writeback_cycle);
-        add_timer_atomic(timer, base, setitimer_REAL_callback, (void *)p);
+        add_timer_atomic(timer, base * rate, setitimer_REAL_callback, (void *)p);
         // 		if (ovalue) {
         // 			ovalue->it_value = itimer_get_remtime(timer);
         // 			ovalue->it_interval
