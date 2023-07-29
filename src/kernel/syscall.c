@@ -314,7 +314,7 @@ char *strace_proc_name[STRACE_TARGET_NUM] = {
 
 int is_strace_target(int num) {
     /* trace all proc except sh and init */
-    if (proc_current()->pid > 2) {
+    if (proc_current()->pid > 1) {
         // if (num == SYS_execve) {
         //     return 1;
         // } else {
@@ -323,6 +323,7 @@ int is_strace_target(int num) {
         // if (num == SYS_getuid) {
         //     return 0;
         // }
+
         if (num == SYS_kill || num == SYS_rt_sigreturn) {
             return 0;
         }
@@ -330,6 +331,7 @@ int is_strace_target(int num) {
             return 0;
         }
         printfYELLOW("syscall num is %d\n", num);
+        
         return 1;
         // if (num == SYS_clock_gettime || num == SYS_nanosleep || num == SYS_clock_nanosleep) {
         //     return 0;

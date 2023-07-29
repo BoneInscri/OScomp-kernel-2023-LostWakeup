@@ -15,6 +15,7 @@
 #include "platform/qemu/pml.h"
 #endif
 
+#define INIT_STACK_SIZE 4096
 /*
     The following codes are platform independent.
 */

@@ -54,7 +54,8 @@ void QSPI2_Init() {
     // QSPI2_SCKDIV &= (~0xfff);
     // QSPI2_SCKDIV = 0x3;            // 波特率为 pclk 时钟 8 分频
     // QSPI2_SCKDIV = spi_min_clk_divisor(input_clk_khz, SD_POWER_ON_FREQ_KHZ);
-
+    
+    QSPI2_SCKDIV = 1250;        // set the QSPI controller to 400 kHz
     for (int _ = 0; _ != 10; ++_) {
         __spi_xfer(0xff);
     }

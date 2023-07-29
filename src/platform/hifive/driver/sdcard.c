@@ -28,6 +28,7 @@ uint8 polltest(size_t *ptimer, uint8 tar, uint8 mask, char *msg) {
 // if (strstr(msg,"read_mutiple_block fail!")) debug = 1;
 // if (strstr(msg,"sd_single_write:write failed!")) debug = 1;
 // if (strstr(msg,"sd_multiple_write:write failed!")) debug = 1;
+// if (strstr(msg,"sd_single_write:busytest failed")) debug = 1;
     
     while (timer) {
         data = spi_read();
@@ -623,8 +624,6 @@ printf("ready to enter QSPI2_Init...\n");
 
     QSPI2_Init();
 printf("QSPI2_Init [ok]\n");
-    QSPI2_SCKDIV = 3000;
-
 
     int timer = 100;
     // SD卡复位 CMD0
@@ -703,7 +702,8 @@ printf("QSPI2_Init [ok]\n");
 
     // 读取 CSD， 获取存储卡信息 CMD9
     // TODO()
-    QSPI2_SCKDIV = 60;
+    // QSPI2_SCKDIV = 60;
+    QSPI2_SCKDIV = 25;      // set the QSPI controller to 20 MHz
 
     for (int _ = 0; _ != 11; ++_) {;}
     
@@ -719,7 +719,7 @@ void sdcard_disk_init() {
 }
 
 // seems to have bug
-// /*
+/*
 static void __sd_single_read(void *addr, uint sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
@@ -729,6 +729,7 @@ retry:
     // 发送 CMD17
     timer = 20;
     cmd_read_single_block(sec);
+
     // while ( --timer && cmd_read_single_block(sec) < 0) {
     //     ;
     // }
@@ -736,7 +737,9 @@ retry:
     // QSPI2_CSMODE = CSMODE_HOLD;         // bugs!!!
 
     // 接收数据启始令牌 0xFE
-    while (timer-- && spi_read() != 0xFE ) {
+volatile uint8 debug_d;
+    while (timer-- && (debug_d = spi_read()) != 0xFE ) {
+// printf("spi_read 0x%x\n",debug_d);
         ;
     }
     if (timer < 0) {
@@ -784,7 +787,7 @@ retry:
     
     return;
 }
-// */
+*/
 
 static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
     volatile uint8 *pos;
@@ -793,8 +796,6 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
 
     // 发送 CMD18
     cmd_read_mutiple_block(sec);
-    // for (int _ = 0; _ != 10; ++_) {;}
-    // spi_write(0xff);        // 发送一个字节的时钟
 
     // while ( --timer && cmd_read_mutiple_block(sec) < 0) {
     //     ;
@@ -854,15 +855,15 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
 static void __sd_single_write(void *addr, uint sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
-    int timer;
 
 
     // 发送 CMD24，收到 0x00 表示成功
-    timer = 10;
-    while (--timer && cmd_write_block(sec) < 0 ) {
-        ;
-    }
-    if (!timer) panic("__sd_single_write failed!");
+    cmd_write_block(sec);
+    // timer = 10;
+    // while (--timer && cmd_write_block(sec) < 0 ) {
+    //     ;
+    // }
+    // if (!timer) panic("__sd_single_write failed!");
     for (int _ = 0; _ != 3; ++_) {
         spi_write(0xff);        // 发送多个时钟
     }
@@ -897,11 +898,13 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
 
 // printf("==> multiple_write %d\n",nr_sec);
     // 发送 CMD25，收到 0x00 表示成功
-    int timer = 10;
-    while (--timer && cmd_write_multiple_block(sec) < 0 ) {
-        ;
-    }
-    if (!timer) panic("__sd_multiple_write failed!");
+
+    cmd_write_multiple_block(sec);
+    // int timer = 10;
+    // while (--timer && cmd_write_multiple_block(sec) < 0 ) {
+    //     ;
+    // }
+    // if (!timer) panic("__sd_multiple_write failed!");
 
     // spi_write(0xff);        // 发送一个字节的时钟
 
@@ -946,52 +949,111 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
 // extern int __sd_single_read(void * , uint );
 extern void dma_req(uint64 pa_des, uint64 pa_src, uint32 nr_bytes );
 void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
-// printf("sd read %d\n",nr_sec);
-
+// printf("sd read %d \n",nr_sec);
     // sema_wait(&sdcard_disk.mutex_disk);
     if (nr_sec == 1) {
-        __sd_single_read(addr, sec);
-        // __sd_multiple_read(addr, sec, 1);
+        // __sd_single_read(addr, sec);
+        __sd_multiple_read(addr, sec, 1);
+
+        // __sd_test();
+
+    } else {
+        __sd_multiple_read(addr, sec, nr_sec);
+    }
+
+    // sema_signal(&sdcard_disk.mutex_disk);
+}
+
+void sdcard_disk_write(void *addr, uint sec, uint nr_sec) {
+    // sema_wait(&sdcard_disk.mutex_disk);
+// printf("sd write %d \n",nr_sec);
+
+    if (nr_sec == 1) {
+        __sd_single_write(addr, sec);
+        // __sd_multiple_write(addr, sec, 1);
+    } else {
+        __sd_multiple_write(addr, sec, nr_sec);
+    }
+    // sema_signal(&sdcard_disk.mutex_disk);
+}
+
+void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {
+    uint sec;
+    uint nr_sec;
+
+    sec = bio_vec->blockno_start * (BSIZE / 512);
+    nr_sec = bio_vec->block_len;
+
+#ifdef SIFIVE_U
+    sec *= BSIZE;
+#endif
+
+    push_off();
+    if (write) {
+        sdcard_disk_write(bio_vec->data, sec, nr_sec);
+    } else {
+        sdcard_disk_read(bio_vec->data, sec, nr_sec);
+    }
+    pop_off();
+
+    return;
+}
+
+inline void disk_rw(void *bio_vec, int write, int type) {
+    sdcard_disk_rw((struct bio_vec *)bio_vec, write);
+}
+
+void disk_init() {
+    sdcard_disk_init();
+}
 
 
+
+void __sd_test() {
+
+    int sec = 0;
         // just for test
-        // __sdRead(addr, sec, 2);
-/*
-        printf("SD card I/O test ...\n");
+    // __sdRead(addr, sec, 2);
+    printf("SD card I/O test ...\n");
 
-        // 单块读写连续性测试
-        for ( int repeat = 1; repeat <= 114; ++repeat) {
-            char data_tmp[BSIZE] = {0};
-            __sd_single_read(addr,sec);
-            memmove(data_tmp,addr,BSIZE);
-            __sd_single_write(data_tmp,sec);
-            __sd_single_read(addr,sec);
-            ASSERT(!memcmp(addr, data_tmp,BSIZE));
+    // 单块读写连续性测试
+    for ( int repeat = 1; repeat <= 114; ++repeat) {
+        char addr[BSIZE] = {0};
+        char data_tmp[BSIZE] = {0};
+        // __sd_single_read(addr,sec);
+        // __sd_single_read(addr,sec);
+        __sd_multiple_read(addr, sec,1);        // 填充进 addr
+        memmove(data_tmp,addr,BSIZE);
+        __sd_single_write(data_tmp,sec);
+        // __sd_single_read(addr,sec);
+        __sd_multiple_read(addr, sec,1);        // 填充进 addr
+        ASSERT(!memcmp(addr, data_tmp,BSIZE));
 printf("No.%d [pass]\n",repeat);
-        }
+    }
 
-        // 多块读写连续性测试
-        // __sd_multiple_write(addr,sec,1024);     // seem to fail
+    // 多块读写连续性测试
+    // __sd_multiple_write(addr,sec,1024);     // seem to fail
 
-        for (int nr_sec = 2; nr_sec <= 514; nr_sec *= 2) {
-            char *data_tmp = (char*)kzalloc(nr_sec * BSIZE);
-            ASSERT(data_tmp);
-            __sd_multiple_read(addr, sec,nr_sec);        // 填充进 addr
+    for (int nr_sec = 2; nr_sec <= 514; nr_sec *= 2) {
+        char *data_tmp = (char*)kzalloc(nr_sec * BSIZE);
+        char *addr = (char*)kzalloc(nr_sec * BSIZE);
+        ASSERT(data_tmp);
+        __sd_multiple_read(addr, sec,nr_sec);        // 填充进 addr
 printf("hit 1\n");            
-            memmove(data_tmp,addr,nr_sec*BSIZE);
-            __sd_multiple_write(data_tmp,sec,nr_sec);
+        memmove(data_tmp,addr,nr_sec*BSIZE);
+        __sd_multiple_write(data_tmp,sec,nr_sec);
 printf("hit 2\n");            
-            __sd_multiple_read(addr,sec,nr_sec);
+        __sd_multiple_read(addr,sec,nr_sec);
 printf("hit 3\n");            
-            ASSERT(!memcmp(addr, data_tmp, nr_sec * BSIZE));       
+        ASSERT(!memcmp(addr, data_tmp, nr_sec * BSIZE));       
 printf("compare [ok]\n");            
-            kfree(data_tmp);             // nr_sec = 512 时，运行到这里似乎会卡住
+        kfree(data_tmp);             // nr_sec = 512 时，运行到这里似乎会卡住
 printf("nr_sec = %d [pass]\n",nr_sec);
-        }
+    }
 
-        printf("SD card I/O test [ok]\n");
+    printf("SD card I/O test [ok]\n");
 
-*/ // end of sdcard I/O test
+// */ // end of sdcard I/O test
 
 /*
         // DMA 测试
@@ -1010,55 +1072,5 @@ printf("nr_sec = %d [pass]\n",nr_sec);
         kfree(data_tmp);
     }
 */   // end DMA 测试
-        
-
-    } else {
-        __sd_multiple_read(addr, sec, nr_sec);
-    }
-
-    // sema_signal(&sdcard_disk.mutex_disk);
-}
-
-void sdcard_disk_write(void *addr, uint sec, uint nr_sec) {
-// printf("sd write %d\n",nr_sec);
-
-    // sema_wait(&sdcard_disk.mutex_disk);
-
-    if (nr_sec == 1) {
-        __sd_single_write(addr, sec);
-    } else {
-        __sd_multiple_write(addr, sec, nr_sec);
-    }
-
-    // sema_signal(&sdcard_disk.mutex_disk);
-}
-
-void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {
-    uint sec;
-    uint nr_sec;
-
-    sec = bio_vec->blockno_start * (BSIZE / 512);
-    nr_sec = bio_vec->block_len;
-
-#ifdef SIFIVE_U
-    sec *= BSIZE;
-#endif
-
-    // push_off();
-    if (write) {
-        sdcard_disk_write(bio_vec->data, sec, nr_sec);
-    } else {
-        sdcard_disk_read(bio_vec->data, sec, nr_sec);
-    }
-    // pop_off();
-
-    return;
-}
-
-inline void disk_rw(void *bio_vec, int write, int type) {
-    sdcard_disk_rw((struct bio_vec *)bio_vec, write);
-}
-
-void disk_init() {
-    sdcard_disk_init();
+        return;
 }

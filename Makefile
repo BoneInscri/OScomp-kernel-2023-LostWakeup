@@ -193,7 +193,7 @@ CFLAGS += -DVIRT -DNCPU=2
 endif
 
 ifeq ($(PLATFORM), qemu_sifive_u)
-QEMUOPTS = -machine sifive_u -bios bootloader/sbi-sifive -kernel kernel-qemu -m 1G -nographic
+QEMUOPTS = -machine sifive_u -bios bootloader/sbi-sifive -kernel kernel-qemu -m 12G -nographic
 QEMUOPTS += -smp 5
 ifeq ($(SUBMIT), 1)
 QEMUOPTS += -drive file=sdcard.img,if=sd,format=raw
@@ -204,7 +204,7 @@ CFLAGS += -DSIFIVE_U -DNCPU=5
 endif
 
 ifeq ($(PLATFORM), board_sifive_u)
-CFLAGS += -DSIFIVE_B -DNCPU=1
+CFLAGS += -DSIFIVE_B -DNCPU=5
 endif
 
 # try to generate a unique GDB port

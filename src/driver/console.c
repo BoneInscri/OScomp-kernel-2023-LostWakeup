@@ -72,7 +72,14 @@ int consolewrite(int user_src, uint64 src, int n) {
         char c;
         if (either_copyin(&c, user_src, src + i, 1) == -1)
             break;
+#ifdef SIFIVE_B
+        if ( c == '\n') {
+            uartputc_sync('\r');
+        }  
+        uartputc_sync(c);
+#else
         uartputc(c);
+#endif
     }
     // sema_signal(&cons.sem_w);
 

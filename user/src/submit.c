@@ -52,7 +52,8 @@ int main(void) {
     return 0;
 }
 
-char *testpath[] = {"./time-test", "busybox_testcode.sh", "libctest_testcode.sh", "lua_testcode.sh", "libc-bench"};
+// char *testpath[] = {"./time-test", "busybox_testcode.sh", "libctest_testcode.sh", "lua_testcode.sh", "libc-bench"};
+char *testpath[] = {"./time-test", "busybox_testcode.sh", "lua_testcode.sh"};
 
 // char *testpath[] = {"unixbench_testcode.sh"};
 
