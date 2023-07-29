@@ -592,6 +592,7 @@ int cmd_sd_send_op_cond() {
     // return ret;   
 
     int rc;
+    int timer = 100;
     do {
         // 没有使用 R3 响应
         cmd_app();
@@ -599,7 +600,9 @@ int cmd_sd_send_op_cond() {
         rc = polltest(NULL,0x00,0x80, "cmd_sd_send_op_cond: wait response too long!");
         spi_write(0xff);
         QSPI2_CSMODE = CSMODE_AUTO; 
-    } while (rc == RES_IX_IDLE);
+    } while (rc == RES_IX_IDLE && --timer);
+
+    if (!timer) panic("ACMD41 timeout!");
 
     if (rc != 0) {
         ret = -1;
@@ -943,9 +946,9 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
 // extern int __sd_single_read(void * , uint );
 extern void dma_req(uint64 pa_des, uint64 pa_src, uint32 nr_bytes );
 void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
-    sema_wait(&sdcard_disk.mutex_disk);
+// printf("sd read %d\n",nr_sec);
 
-// printf("nr_sec = %d\n",nr_sec);
+    // sema_wait(&sdcard_disk.mutex_disk);
     if (nr_sec == 1) {
         __sd_single_read(addr, sec);
         // __sd_multiple_read(addr, sec, 1);
@@ -1013,11 +1016,13 @@ printf("nr_sec = %d [pass]\n",nr_sec);
         __sd_multiple_read(addr, sec, nr_sec);
     }
 
-    sema_signal(&sdcard_disk.mutex_disk);
+    // sema_signal(&sdcard_disk.mutex_disk);
 }
 
 void sdcard_disk_write(void *addr, uint sec, uint nr_sec) {
-    sema_wait(&sdcard_disk.mutex_disk);
+// printf("sd write %d\n",nr_sec);
+
+    // sema_wait(&sdcard_disk.mutex_disk);
 
     if (nr_sec == 1) {
         __sd_single_write(addr, sec);
@@ -1025,7 +1030,7 @@ void sdcard_disk_write(void *addr, uint sec, uint nr_sec) {
         __sd_multiple_write(addr, sec, nr_sec);
     }
 
-    sema_signal(&sdcard_disk.mutex_disk);
+    // sema_signal(&sdcard_disk.mutex_disk);
 }
 
 void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {

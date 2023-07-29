@@ -36,7 +36,7 @@ void dma_init(void);
 void init_socket_table();
 
 volatile static int started = 0;
-__attribute__((aligned(16))) char stack0[4096 * NCPU];
+// __attribute__((aligned(16))) char stack0[4096 * NCPU];
 extern char _entry[];
 
 int debug_lock = 0;
@@ -46,19 +46,37 @@ int first_hartid = 0;
 void hart_start() {
     for (int i = 1; i < NCPU; i++) {
         if (i != first_hartid) {
-            uint64 mask = 1 << i;
-            sbi_hart_start(i, (uint64)_entry, 0);
-            sbi_send_ipi(&mask);
+            // uint64 mask = 1 << i;
+            int num;
+            Log("try %d", i);
+            if ((num = sbi_hart_start(i, (uint64)_entry, 0)) != SBI_SUCCESS) {
+                Log("fail num: %d", num);
+                if (num == -6) {
+                    continue;
+                }
+                panic("hart start failed");
+            }
+            Log("hart start: %d", i);
+            // sbi_send_ipi(&mask);
         }
     }
 }
 
 extern uint64 bss_start[]; // Start address of .sbss section
 extern uint64 bss_end[];   // End address of .bss section
-// static void clear_bss() {
-//     /* clear bss */
-//     memset((void *)bss_start, 0, bss_end - bss_start);
-// }
+
+static void clear_bss() {
+    /* clear bss */
+    for (uint64 *i = bss_start; i < bss_end; i++) {
+        // if (i == (uint64 *)stack0) {
+        //     i += (4096 * NCPU) / 8;
+        // }
+        // _printptr((uint64)i);
+        *i = 0;
+    }
+    // memset((void *)bss_start, 0, bss_end - bss_start);
+    return;
+}
 
 extern int panicked;
 
@@ -91,25 +109,20 @@ void _printptr(unsigned long x) {
 // start() jumps here in supervisor mode on all CPUs.
 void main(uint64 hartid) {
     if (first_core == 1) {
+        
         // clear bss section
         _printptr((uint64)bss_start);
         _printptr((uint64)bss_end);
-        for (uint64 *i = bss_start; i < bss_end; i++) {
-            if (i == (uint64 *)stack0) {
-                i += (4096 * NCPU) / 8;
-            }
-            // _printptr((uint64)i);
-            *i = 0;
-        }
-        // clear_bss();
+
+        clear_bss();
+        first_core = 0;
+        first_hartid = hartid;
         __puts("bss section cleared\n");
 
         if (panicked == 0) {
             sbi_putchar('~');
         }
 
-        first_core = 0;
-        first_hartid = hartid;
         // int status[10] = {0};
         // for (int i = 0; i < NCPU; i++) {
         //     status[i] = sbi_hart_get_status(i);
@@ -118,6 +131,9 @@ void main(uint64 hartid) {
         // console and printf
         consoleinit();
         printfinit();
+                printf("hart %d starting 1\n", cpuid());
+        hart_start();
+
 
         // printf("bss_start %p\n",bss_start);
         // printf("bss_end %p\n",bss_end);
@@ -203,13 +219,14 @@ void main(uint64 hartid) {
         // pdflush_init();
         __sync_synchronize();
 
-        hart_start();
-        printf("hart %d starting\n", cpuid());
         // nextHart = (hartid & 3) + 1;
         started = 1;
     } else {
         while (atomic_read4((int *)&started) == 0)
             ;
+        // if (r_tp() == 4) {
+            Log("%d", r_tp);
+        // }
         __sync_synchronize();
 
         printf("hart %d starting\n", cpuid());

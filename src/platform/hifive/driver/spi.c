@@ -19,14 +19,14 @@ static uint8 __spi_xfer(uint8 dataframe) {
     QSPI2_TXDATA = dataframe;
     wmb();
 
-    // int timer = 100;
+    int timer = 100;
     do {
         r = QSPI2_RXDATA;
     } while (r < 0);
     
-    // if (!timer) {
-    //     panic("__spi_xfer exceed time!");
-    // }
+    if (!timer) {
+        panic("__spi_xfer exceed time!");
+    }
     
     return (r & 0xff);
 }

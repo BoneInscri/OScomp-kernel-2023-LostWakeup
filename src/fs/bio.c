@@ -73,6 +73,7 @@ struct buffer_head *bread(uint dev, uint blockno) {
     b = bget(dev, blockno);
 
     if (!b->valid) {
+// printf("read disk %d\n",++ctr);
         disk_rw_bio(b, DISK_READ);
         b->valid = 1;
         b->dirty = 0;

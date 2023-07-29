@@ -34,6 +34,8 @@ SECTIONS
     . = ALIGN(16);
     *(.sdata .sdata.*) /* do not need to distinguish this from .data */
     . = ALIGN(16);
+    *(.stack)
+    . = ALIGN(16);
     *(.data .data.*)
   }
   

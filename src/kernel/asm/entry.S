@@ -1,3 +1,4 @@
+#include "memory/memlayout.h"
 .section .text
 .global _entry
 # sbi put the mhartid in a0
@@ -6,7 +7,7 @@ _entry:
         mv tp, a0
 
         # set up a stack for C.
-        la sp, stack0
+        la sp, INITStack
         li t0, 1024*4
         mv t1, a0
         # sp = stack0 + (hartid * 4096)
@@ -19,3 +20,9 @@ _entry:
 
 spin:
         j spin
+
+    .section .stack
+    .globl INITStack
+    .align 16
+INITStack:
+    .space INIT_STACK_SIZE * 5
