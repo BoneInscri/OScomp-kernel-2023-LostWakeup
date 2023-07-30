@@ -128,55 +128,35 @@ void main(uint64 hartid) {
         //     status[i] = sbi_hart_get_status(i);
         // }
 
-        // console and printf
+        Info("========= Character device ==========\n");
+        //========== console ============
         consoleinit();
-        printfinit();
-                printf("hart %d starting 1\n", cpuid());
-        hart_start();
-
-
-        // printf("bss_start %p\n",bss_start);
-        // printf("bss_end %p\n",bss_end);
-        // printf("panicked = %d\n\n",panicked);
-        // printf("&panicked = %p\n\n",&panicked);
-        // panic("end");
-
-        printf("\nkernel is booting\n\n");
-// __printf("%p\n",&panicked);
-// panic("a try");
-        // __printf("%p\n",&panicked);
-
+        //========== zero and null ============
         null_zero_dev_init();
-
+        //========== printf ============
+        printfinit();
+        //========== hart ============
         hartinit();
 
         debug_lock = 1;
 
-        // Memory management
-        mm_init();
         
+        //========== physical memory management ==========
+        mm_init();
+        //========== VMA management ==========
         vmas_init();
 
-        printf("\nmemory    [ok]\n");
-        // socket
-        init_socket_table();
-        printf("\nsocket    [ok]\n");
-
-        // KVM
+        //========== kernel virtual memory ==========
         kvminit();     // create kernel page table
         kvminithart(); // turn on paging
         printf("\nkvm       [ok]\n");
 
-        // Proc management and Thread management
+        // ========= Proc management and Thread management =======
         proc_init(); // process table
         tcb_init();
         printf("\nproc      [ok]\n");
 
-        // map init
-        hash_tables_init();
-        printf("\nmap       [ok]\n");
-
-        // timer init
+        // ========== timer init ==========
         timer_init();
         printf("\ntimer     [ok]\n");
 
@@ -185,21 +165,26 @@ void main(uint64 hartid) {
         trapinithart(); // install kernel trap vector
         printf("\ntrap      [ok]\n");
 
-        // PLIC
+        // =========== PLIC ===========
         plicinit();     // set up interrupt controller
         plicinithart(); // ask PLIC for device interrupts
         printf("\nPLIC      [ok]\n");
 
-        // File System
-        binit(); // buffer cache
+        // =========== File System ==========
+        binit();
         fileinit();
         inode_table_init();
 
-        printf("\nfile system[ok]\n");
-        // virtual disk
+        //========== socket ==========
+        init_socket_table();
+
+        //========== global map ==========
+        hash_tables_init();
+
+
+        Info("========= Block device ==========\n");
+        //========== block device ============
         disk_init();
-        printf("\ndisk      [ok]\n");
-        // virtio_disk_init(); // emulated hard disk
 
 #if defined(SIFIVE_U) || defined(SIFIVE_B)
         // DMA
@@ -212,15 +197,16 @@ void main(uint64 hartid) {
         extern void oscomp_init(void);
         oscomp_init();
 #else
-        // First user process
-        userinit(); // first user process
+        //========== First user process =========
+        userinit();
 #endif
 
         // pdflush kernel thread
-        pdflush_init();
+        // pdflush_init();
         __sync_synchronize();
 
-        // nextHart = (hartid & 3) + 1;
+        hart_start();
+        Info("hart %d is working\n", cpuid());
         started = 1;
     } else {
         while (atomic_read4((int *)&started) == 0)
@@ -229,9 +215,7 @@ void main(uint64 hartid) {
             Log("%d", r_tp);
         // }
         __sync_synchronize();
-
-        printf("hart %d starting\n", cpuid());
-        hartinit();
+        Info("hart %d is working\n", cpuid());
         kvminithart();  // turn on paging
         trapinithart(); // install kernel trap vector
         plicinithart(); // ask PLIC for device interrupts
