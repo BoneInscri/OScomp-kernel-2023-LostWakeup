@@ -101,6 +101,8 @@ sys_wait4(void) {
     return waitpid(p, status, options);
 }
 
+int skip = 0;
+
 /*
 * 功能：执行一个指定的程序；
 * 输入：
