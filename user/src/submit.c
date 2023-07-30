@@ -73,8 +73,8 @@ char *testpath[] = {
     "lmbench_testcode.sh",
     "unixbench_testcode.sh",
 
-    "iozone_testcode.sh",
     "cyclictest_testcode.sh",
+    "iozone_testcode.sh",
 };
 
 // char *testpath[] = {"./cyclictest_testcode.sh", "libc-bench"};

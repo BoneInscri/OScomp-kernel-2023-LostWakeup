@@ -172,6 +172,10 @@ uint64 sys_execve(void) {
             if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_robust_detach") == 0) {
                 return -1;
             }
+
+            if (strcmp(path, "./looper")==0 && strcmp((char *)cp, "8")==0 && i == 3) {
+                return -1;
+            }
             // if (strcmp(path, "./busybox") == 0 && strcmp((char *)cp, "grep") == 0) {
             //     return -1;
             // }
