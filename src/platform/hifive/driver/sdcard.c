@@ -20,7 +20,7 @@
 */
 
 uint8 polltest(size_t *ptimer, uint8 tar, uint8 mask, char *msg) {
-    uint8 data;
+    volatile uint8 data;
     size_t timer = ptimer ? *ptimer : 1000;
     // int debug = 0;
 // if (strstr(msg,"cmd_read_mutiple_block: wait too long!")) debug = 1;
@@ -338,7 +338,7 @@ int cmd_stop_transmission() {
     // while ( (data = spi_read()) >= 0x40 ) {    // wait for b'00xx_xxxx
     //     ;
     // }
-    polltest(NULL,0x00,0x80, "sdcard::cmd_stop_transmission: wait too long!");
+    polltest(NULL,0x00,0x80, "cmdcmd_stop_transmission: wait too long!");
 
 
     // ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status); // is it ok ?
@@ -418,7 +418,7 @@ int cmd_read_mutiple_block(uint sector) {
     // while (spi_read() >= 0x40 && --timer) {     // wait for b'00xx_xxxx
     //     ;
     // }
-    polltest(NULL,0x00,0xff, "sdcard::cmd_read_mutiple_block: wait too long!");
+    polltest(NULL,0x00,0xC0, "sdcard::cmd_read_mutiple_block: wait too long!");
 
     // ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status);
 
@@ -720,16 +720,16 @@ void sdcard_disk_init() {
 }
 
 // seems to have bug
-/*
+// /*
 static void __sd_single_read(void *addr, uint sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
-    int retry_ctr = 5;
-    int timer;
-retry:
+    // int retry_ctr = 1;
+    // int timer;
+// retry:
     // 发送 CMD17
-    timer = 20;
     cmd_read_single_block(sec);
+    spi_write(0xff);
 
     // while ( --timer && cmd_read_single_block(sec) < 0) {
     //     ;
@@ -738,19 +738,7 @@ retry:
     // QSPI2_CSMODE = CSMODE_HOLD;         // bugs!!!
 
     // 接收数据启始令牌 0xFE
-volatile uint8 debug_d;
-    while (timer-- && (debug_d = spi_read()) != 0xFE ) {
-// printf("spi_read 0x%x\n",debug_d);
-        ;
-    }
-    if (timer < 0) {
-        if (--retry_ctr > 0) {
-            goto retry;
-        }
-        else {
-            panic("sdcard single read fail!");
-        }
-    } 
+    polltest(NULL,0xFE,0xff,"sdcard single read fail!");
 
     // 接收一个扇区的数据
     uint32 tot = BSIZE;
@@ -769,12 +757,13 @@ volatile uint8 debug_d;
     crc16_ret |= spi_read();
     
     if (crc != crc16_ret ) {
-        if (retry_ctr-- > 0) {
-            goto retry;
-        } 
-        else {
-            panic("sdcard single read fail: crc error!");
-        }
+        // if (retry_ctr-- > 0) {
+        //     goto retry;
+        // } 
+        // else {
+            // panic("single read : crc error!");
+            printf("single read : crc error!\n");
+        // }
     }
 
     // 8 CLK 之后禁止片选 : （未处理）
@@ -783,12 +772,12 @@ volatile uint8 debug_d;
 
     // cmd_stop_transmission();
     spi_write(0xff);
-    QSPI2_CSMODE = CSMODE_AUTO;
+    QSPI2_CSMODE = CSMODE_OFF;
     
     
     return;
 }
-*/
+// */
 
 static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
     volatile uint8 *pos;
@@ -797,7 +786,7 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
 
     // 发送 CMD18
     cmd_read_mutiple_block(sec);
-
+    spi_write(0xff);
     // while ( --timer && cmd_read_mutiple_block(sec) < 0) {
     //     ;
     // }
@@ -831,7 +820,8 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
         
         if (crc != crc16_ret ) {
             // sloppy handle
-            panic("sdcard multiple read fail!");
+            // panic("sdcard multiple read fail!");
+            printf("sdcard multiple read fail! crc error!\n");
         }
 
         spi_write(0xff);    // 发送一字节的时钟, 挺重要的
@@ -843,10 +833,13 @@ static void __sd_multiple_read(void *addr, uint sec, uint nr_sec) {
     polltest(NULL,0xFF,0xff,"cmd_stop_transmission keep busy!"); 
 
 
-    QSPI2_CSMODE = CSMODE_AUTO;       
 
     // 8 CLK 之后禁止片选 : （未处理）
     for (int _ = 0; _ != 11; ++_) {;}
+
+    spi_write(0xff);
+    QSPI2_CSMODE = CSMODE_OFF;
+
 
 // printf("<== multiple_read %d\n",nr_sec);
     
@@ -860,6 +853,7 @@ static void __sd_single_write(void *addr, uint sec) {
 
     // 发送 CMD24，收到 0x00 表示成功
     cmd_write_block(sec);
+    spi_write(0xff);        // 发送多个时钟
 
     // timer = 10;
     // while (--timer && cmd_write_block(sec) < 0 ) {
@@ -867,7 +861,6 @@ static void __sd_single_write(void *addr, uint sec) {
     // }
     // if (!timer) panic("__sd_single_write failed!");
     
-    spi_write(0xff);        // 发送多个时钟
     // for (int _ = 0; _ != 3; ++_) {
     //     spi_write(0xff);        // 发送多个时钟
     // }
@@ -899,10 +892,9 @@ static void __sd_single_write(void *addr, uint sec) {
 static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
     volatile uint8 *pos;
     pos = (uint8 *)addr;
-
 // printf("==> multiple_write %d\n",nr_sec);
-    // 发送 CMD25，收到 0x00 表示成功
 
+    // 发送 CMD25，收到 0x00 表示成功
     cmd_write_multiple_block(sec);
     // int timer = 10;
     // while (--timer && cmd_write_multiple_block(sec) < 0 ) {
@@ -954,10 +946,11 @@ static void __sd_multiple_write(void *addr, uint sec, uint nr_sec) {
 extern void dma_req(uint64 pa_des, uint64 pa_src, uint32 nr_bytes );
 void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
 // printf("sd read %d \n",nr_sec);
+
     // sema_wait(&sdcard_disk.mutex_disk);
     if (nr_sec == 1) {
-        // __sd_single_read(addr, sec);
-        __sd_multiple_read(addr, sec, 1);
+        __sd_single_read(addr, sec);
+        // __sd_multiple_read(addr, sec, 1);
 
         // __sd_test();
 
@@ -969,16 +962,16 @@ void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
 }
 
 void sdcard_disk_write(void *addr, uint sec, uint nr_sec) {
-    // sema_wait(&sdcard_disk.mutex_disk);
 // printf("sd write %d \n",nr_sec);
 
+    sema_wait(&sdcard_disk.mutex_disk);
     if (nr_sec == 1) {
         __sd_single_write(addr, sec);
         // __sd_multiple_write(addr, sec, 1);
     } else {
         __sd_multiple_write(addr, sec, nr_sec);
     }
-    // sema_signal(&sdcard_disk.mutex_disk);
+    sema_signal(&sdcard_disk.mutex_disk);
 }
 
 void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {
