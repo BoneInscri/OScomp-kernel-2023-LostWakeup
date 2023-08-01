@@ -138,6 +138,7 @@ uint8 gen_crc(uint8 cmd, uint32 arg) {
 
 static struct sdcard_disk {
     struct semaphore mutex_disk;
+    struct spinlock lock_disk;
 } sdcard_disk;
 
 
@@ -338,7 +339,7 @@ int cmd_stop_transmission() {
     // while ( (data = spi_read()) >= 0x40 ) {    // wait for b'00xx_xxxx
     //     ;
     // }
-    polltest(NULL,0x00,0x80, "cmdcmd_stop_transmission: wait too long!");
+    polltest(NULL,0x00,0x80, "sdcard::cmd_stop_transmission: wait too long!");
 
 
     // ret = R1_response(&cmdix, &crc_ret, (uint8 *)&card_status); // is it ok ?
@@ -716,6 +717,7 @@ printf("QSPI2_Init [ok]\n");
 void sdcard_disk_init() {
     __sd_init();
     sema_init(&sdcard_disk.mutex_disk, 1, "sdcard_sem");
+    initlock(&sdcard_disk.lock_disk, "sdcard_lock");
     return;
 }
 
@@ -948,6 +950,7 @@ void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
 // printf("sd read %d \n",nr_sec);
 
     // sema_wait(&sdcard_disk.mutex_disk);
+    acquire(&sdcard_disk.lock_disk);
     if (nr_sec == 1) {
         __sd_single_read(addr, sec);
         // __sd_multiple_read(addr, sec, 1);
@@ -957,21 +960,21 @@ void sdcard_disk_read(void *addr, uint sec, uint nr_sec) {
     } else {
         __sd_multiple_read(addr, sec, nr_sec);
     }
-
+    release(&sdcard_disk.lock_disk);
     // sema_signal(&sdcard_disk.mutex_disk);
 }
 
 void sdcard_disk_write(void *addr, uint sec, uint nr_sec) {
 // printf("sd write %d \n",nr_sec);
 
-    sema_wait(&sdcard_disk.mutex_disk);
+    acquire(&sdcard_disk.lock_disk);
     if (nr_sec == 1) {
         __sd_single_write(addr, sec);
         // __sd_multiple_write(addr, sec, 1);
     } else {
         __sd_multiple_write(addr, sec, nr_sec);
     }
-    sema_signal(&sdcard_disk.mutex_disk);
+    release(&sdcard_disk.lock_disk);
 }
 
 void sdcard_disk_rw(struct bio_vec *bio_vec, int write) {

@@ -379,7 +379,7 @@ static int ustack_init(struct proc *p, pagetable_t pagetable, struct binprm *bpr
 void print_ustack(pagetable_t pagetable, uint64 stacktop) {
     char *pa = (char *)getphyaddr(pagetable, stacktop - 1) + 1;
     // Log("pa is %p", pa);
-    /* just print the first 100 8bits of the ustack */
+    /* just print the first 100 of the ustack */
     for (int i = 8; i < 150 * 8; i += 8) {
         if (i % 16 == 0) {
             printfGreen("aligned -> ");
@@ -401,7 +401,7 @@ void print_ustack(pagetable_t pagetable, uint64 stacktop) {
         }
         printf("\t");
         for (int j = 0; j < 8; j++) {
-            printf("%02x ", (uint8) * (paddr_t *)(pa - i + j));
+            printf("%02x ", (uint8)*(paddr_t *)(pa - i + j));
         }
         printf("\n");
     }

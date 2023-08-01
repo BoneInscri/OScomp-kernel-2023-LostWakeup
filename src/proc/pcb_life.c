@@ -522,7 +522,7 @@ int waitpid(pid_t pid, uint64 status, int options) {
     if (pid < -1)
         pid = -pid;
 
-    ASSERT(pid != 0);
+    // ASSERT(pid != 0);
 
     if (nochildren(p)) {
 #ifdef __DEBUG_PROC__

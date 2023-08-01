@@ -48,15 +48,15 @@ void hart_start() {
         if (i != first_hartid) {
             // uint64 mask = 1 << i;
             int num;
-            Log("try %d", i);
+            // Log("try %d", i);
             if ((num = sbi_hart_start(i, (uint64)_entry, 0)) != SBI_SUCCESS) {
-                Log("fail num: %d", num);
+                // Log("fail num: %d", num);
                 if (num == -6) {
                     continue;
                 }
                 panic("hart start failed");
             }
-            Log("hart start: %d", i);
+            // Log("hart start: %d", i);
             // sbi_send_ipi(&mask);
         }
     }
@@ -205,14 +205,14 @@ void main(uint64 hartid) {
         // pdflush_init();
         __sync_synchronize();
 
-        hart_start();
+        // hart_start();
         Info("hart %d is working\n", cpuid());
         started = 1;
     } else {
         while (atomic_read4((int *)&started) == 0)
             ;
         // if (r_tp() == 4) {
-            Log("%d", r_tp);
+            // Log("%d", r_tp);
         // }
         __sync_synchronize();
         Info("hart %d is working\n", cpuid());

@@ -21,6 +21,7 @@
 #include "lib/timer.h"
 #include "kernel/syscall.h"
 #include "memory/pagefault.h"
+#include "memory/vma.h"
 
 int print_tf_flag;
 
@@ -131,10 +132,26 @@ void tf_flrestore(struct trapframe *self) {
 }
 
 void killproc(struct proc *p) {
+    print_vma(&p->mm->head_vma);
     printf("usertrap(): process name: %s pid: %d\n", p->name, p->pid);
     printf("scause %p %s\n", r_scause(), cause[r_scause()]);
     printf("sepc=%p\n", r_sepc());
     printf("stval=%p\n", r_stval());
+    // if (r_scause() == 2) {
+    //     printf("hit\n");
+    //     paddr_t pa = getphyaddr(p->mm->pagetable, r_stval());
+    //     printf("pa = %p\n", pa);
+    //     for (paddr_t i = pa - 32; i < pa + 32; i++) {
+    //         // printf();
+    //         printf("%02x ", (uint8)*(paddr_t *)(i));
+    //         // for (int j = 0; j < 8; j++) {
+    //         //     char c = (char)*(paddr_t *)(pa - i + j);
+    //         //     if ((int)c > 0x20 && (int)c <= 0x7e) {
+    //         //         printf("%c", c);
+    //         //     }
+    //         // }
+    //     }
+    // }
     proc_sendsignal_all_thread(p, SIGKILL, 1);
 }
 

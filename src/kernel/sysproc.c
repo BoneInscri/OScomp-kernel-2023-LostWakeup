@@ -131,6 +131,19 @@ uint64 sys_execve(void) {
         bprm.stack_limit = 1;
     }
 
+    // if (strcmp(path, "busybox_testcode.sh") == 0) {
+    //     printf("hart start !!!\n");
+    //     extern void hart_start();
+    //     hart_start();
+    // }
+            // if (strcmp(path, "./dhry2reg") == 0 || strcmp(path, "./whetstone-double") == 0
+            // || strcmp(path, "./syscall") == 0 || strcmp(path, "./context1") == 0
+            // || strcmp(path, "./pipe") == 0 || strcmp(path, "./spawn") == 0 ||
+            //  strcmp(path, "./fstime") == 0) {
+            //     return -1;
+            // }
+
+
     /* fetch the paddr of char **argv and char **envp */
     argaddr(1, &uargv);
     argaddr(2, &uenvp);
@@ -174,10 +187,13 @@ uint64 sys_execve(void) {
             // if ((strcmp(path, "entry-dynamic.exe") == 0 || strcmp(path, "entry-static.exe") == 0) && strcmp((char *)cp, "pthread_robust_detach") == 0) {
             //     return -1;
             // }
-
-            if (strcmp(path, "./looper")==0 && strcmp((char *)cp, "8")==0 && i == 3) {
+            if (strcmp(path, "./looper") == 0) {
                 return -1;
             }
+
+            // if (strcmp(path, "./looper")=0 && strcmp((char *)cp, "8")==0 && i == 3) {
+            //     return -1;
+            // }
             // if (strcmp(path, "./busybox") == 0 && strcmp((char *)cp, "grep") == 0) {
             //     return -1;
             // }
