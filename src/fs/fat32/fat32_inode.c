@@ -398,6 +398,7 @@ static uint32 get_index_val(uint32 *idx_table, uint32 idx_entry, uint32 cluster_
         return cluster_num;
     } else {
         // lookup it?
+        // printf("idx_table %x, idx_entry : %x\n", idx_table, idx_entry);
         return INDEX_LOOKUP(idx_table[idx_entry]);
     }
 }
@@ -424,6 +425,10 @@ uint32 fat32_ctl_index_table(struct inode *ip, uint32 l_num, uint32 cluster_num)
         uint64 idx_table = itp->indirect_one[table_offset];
         if (idx_table == 0) {
             idx_table = fat32_page_alloc(1); // one page
+            if (idx_table == 0) {
+                printf("idx_offset %d cluster_num%d\n", IDX_OFFSET(idx), cluster_num);
+                panic("end");
+            }
             itp->indirect_one[table_offset] = idx_table;
         }
         return get_index_val((uint32 *)idx_table, IDX_OFFSET(idx), cluster_num);

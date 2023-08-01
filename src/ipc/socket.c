@@ -300,10 +300,10 @@ void init_socket_table() {
     initlock(&map_lock, "map_lock");
     Info("socket table init [ok]\n");
 }
-struct socket socket_table[100];
+struct socket socket_table[800];
 struct socket *alloc_socket() {
     acquire(&socket_table_lock);
-    for (int i = 0; i < 100; i++) {
+    for (int i = 0; i < 800; i++) {
         if (socket_table[i].used == 0) {
             memset(&socket_table[i], 0, sizeof(struct socket));
             socket_table[i].used = 1;

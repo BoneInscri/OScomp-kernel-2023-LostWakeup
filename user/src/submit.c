@@ -66,15 +66,17 @@ int main(void) {
 // char *testpath[] = {"./time-test", "busybox_testcode.sh", "lua_testcode.sh"};
 char *testpath[] = {
     "./time-test",
+    // "cyclictest_testcode.sh",
     "busybox_testcode.sh",
-    "libctest_testcode.sh",
     "lua_testcode.sh",
-    "libc-bench",
+    "libctest_testcode.sh",
+    
+     // 开启多核
     "lmbench_testcode.sh",
-    "unixbench_testcode.sh",
-
-    "cyclictest_testcode.sh",
+    "libc-bench",
     "iozone_testcode.sh",
+
+    "unixbench_testcode.sh",
 };
 
 // char *testpath[] = {"./cyclictest_testcode.sh", "libc-bench"};

@@ -131,11 +131,13 @@ uint64 sys_execve(void) {
         bprm.stack_limit = 1;
     }
 
-    // if (strcmp(path, "busybox_testcode.sh") == 0) {
-    //     printf("hart start !!!\n");
-    //     extern void hart_start();
-    //     hart_start();
-    // }
+    if (strcmp(path, "lmbench_testcode.sh") == 0) {
+        printf("hart start !!!\n");
+        extern void hart_start();
+        hart_start();
+        for (int i = 0; i <= 1000000000; i++) {}
+        printf("after loop!!!!");
+    }
             // if (strcmp(path, "./dhry2reg") == 0 || strcmp(path, "./whetstone-double") == 0
             // || strcmp(path, "./syscall") == 0 || strcmp(path, "./context1") == 0
             // || strcmp(path, "./pipe") == 0 || strcmp(path, "./spawn") == 0 ||
