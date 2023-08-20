@@ -144,7 +144,7 @@ uint64 sys_nanosleep(void) {
 
 extern void shutdown_writeback(void);
 uint64 sys_shutdown() {
-    syscall_count_analysis();
+    // syscall_count_analysis();
     // shutdown_writeback();
     
     printfGreen("mm: %d pages when shutdown\n", get_free_mem()/4096);

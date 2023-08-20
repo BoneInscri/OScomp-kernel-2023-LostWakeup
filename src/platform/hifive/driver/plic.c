@@ -60,8 +60,10 @@ int plic_claim(void) {
     int irq = PLIC_SCLAIM(hart);
 
 
-ASSERT(irq < 1000);
+    ASSERT(irq < 1000);
     plicintr_ctr[irq]++;    // 记录该中断号的 plic 中断次数
+
+    // printfRed("irq : %d, cnt : %d\n", plicintr_ctr[irq]);
 
     return irq;
 

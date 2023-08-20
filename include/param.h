@@ -24,7 +24,7 @@
 #define FUTEX_NUM 32 // number of futex queue
 
 #define MAXPLIC 1000            // maximum number of plic 
-#define TIMEINTR 0              // 时钟中断号，不确定！！
+#define TIMEINTR 5              // 时钟中断号，不确定！！
 
 // // in xv6
 // #define MAXPATH 128 // maximum file path name

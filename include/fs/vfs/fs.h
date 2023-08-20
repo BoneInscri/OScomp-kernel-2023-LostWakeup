@@ -134,6 +134,7 @@ struct inode {
     gid_t i_gid;
     uint16 i_rdev; // major、minor, 8 + 8
     uint32 i_size;
+    // uint64 i_size;
     // uint16 i_type;       // we do no use it anymore
 
     long i_atime;        // access time
