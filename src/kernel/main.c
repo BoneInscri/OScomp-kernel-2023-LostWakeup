@@ -10,6 +10,7 @@
 #include "common.h"
 #include "param.h"
 
+uint plicintr_ctr[MAXPLIC] = {0};
 void printfinit(void);
 void consoleinit(void);
 void timer_init();

@@ -52,7 +52,7 @@ void plicinithart(void) {
 }
 
 
-uint plicintr_ctr[MAXPLIC] = {0};
+extern uint plicintr_ctr[MAXPLIC];
 // ask the PLIC what interrupt we should serve.
 int plic_claim(void) {
     int hart = cpuid();

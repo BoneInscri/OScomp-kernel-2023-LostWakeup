@@ -99,28 +99,28 @@ OBJDUMP = $(TOOLPREFIX)objdump
 LDFLAGS = -z max-page-size=4096
 CFLAGS = -Wall -Werror -Ofast -fno-omit-frame-pointer -ggdb -gdwarf-2
 
-CFLAGS2=-O2
-OBJ_NOOPT= \
-	build/src/kernel/syscall.o \
-	build/src/kernel/trap.o \
-	build/src/kernel/sysproc.o \
-	build/src/kernel/cpu.o \
-	build/src/kernel/ioctl.o \
-	build/src/kernel/syscallnew.o \
-	build/src/kernel/sysmisc.o \
-	build/src/kernel/sysfile.o \
-	build/src/kernel/sysipc.o \
-	build/src/kernel/main.o \
-	build/src/lib/radix-tree.o \
-	build/src/lib/sbuf.o \
-	build/src/lib/sprintf.o \
-	build/src/lib/timer.o \
-	build/src/lib/hash.o \
-	build/src/lib/string.o \
-	build/src/lib/queue.o \
-	build/src/lib/printf.o \
-	build/src/lib/ctype.o \
-	build/src/lib/kcsan.o \
+# CFLAGS2=-O2
+# OBJ_NOOPT= \
+# 	build/src/kernel/syscall.o \
+# 	build/src/kernel/trap.o \
+# 	build/src/kernel/sysproc.o \
+# 	build/src/kernel/cpu.o \
+# 	build/src/kernel/ioctl.o \
+# 	build/src/kernel/syscallnew.o \
+# 	build/src/kernel/sysmisc.o \
+# 	build/src/kernel/sysfile.o \
+# 	build/src/kernel/sysipc.o \
+# 	build/src/kernel/main.o \
+# 	build/src/lib/radix-tree.o \
+# 	build/src/lib/sbuf.o \
+# 	build/src/lib/sprintf.o \
+# 	build/src/lib/timer.o \
+# 	build/src/lib/hash.o \
+# 	build/src/lib/string.o \
+# 	build/src/lib/queue.o \
+# 	build/src/lib/printf.o \
+# 	build/src/lib/ctype.o \
+# 	build/src/lib/kcsan.o \
 
 ifdef KCSAN
 CFLAGS += -DKCSAN
@@ -204,7 +204,7 @@ SRCS = $(filter-out $(SRCS-BLACKLIST-y),$(SRCS-y))
 ##### PLATFORM ######
 
 ifeq ($(PLATFORM), qemu_virt)
-QEMUOPTS = -machine virt -bios bootloader/opensbi-qemu -kernel kernel-qemu -m 128M -smp 2 -nographic
+QEMUOPTS = -machine virt -bios bootloader/opensbi-qemu -kernel kernel-qemu -m 1G -smp 2 -nographic
 # QEMUOPTS = -machine virt -bios bootloader/opensbi-qemu -kernel kernel-qemu -m 128M -smp 1 -nographic
 ifeq ($(SUBMIT), 1)
 QEMUOPTS += -drive file=sdcard.img,if=none,format=raw,id=x0
@@ -248,7 +248,7 @@ format:
 # for submit
 all: kernel-qemu
 	cp bootloader/opensbi-qemu ./sbi-qemu
-#	$(QEMU) $(QEMUOPTS)
+	$(QEMU) $(QEMUOPTS)
 
 
 # all: kernel-qemu image
