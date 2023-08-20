@@ -97,7 +97,30 @@ OBJCOPY = $(TOOLPREFIX)objcopy
 OBJDUMP = $(TOOLPREFIX)objdump
 
 LDFLAGS = -z max-page-size=4096
-CFLAGS = -Wall -Werror -O2 -fno-omit-frame-pointer -ggdb -gdwarf-2
+CFLAGS = -Wall -Werror -Ofast -fno-omit-frame-pointer -ggdb -gdwarf-2
+
+CFLAGS2=-O2
+OBJ_NOOPT= \
+	build/src/kernel/syscall.o \
+	build/src/kernel/trap.o \
+	build/src/kernel/sysproc.o \
+	build/src/kernel/cpu.o \
+	build/src/kernel/ioctl.o \
+	build/src/kernel/syscallnew.o \
+	build/src/kernel/sysmisc.o \
+	build/src/kernel/sysfile.o \
+	build/src/kernel/sysipc.o \
+	build/src/kernel/main.o \
+	build/src/lib/radix-tree.o \
+	build/src/lib/sbuf.o \
+	build/src/lib/sprintf.o \
+	build/src/lib/timer.o \
+	build/src/lib/hash.o \
+	build/src/lib/string.o \
+	build/src/lib/queue.o \
+	build/src/lib/printf.o \
+	build/src/lib/ctype.o \
+	build/src/lib/kcsan.o \
 
 ifdef KCSAN
 CFLAGS += -DKCSAN

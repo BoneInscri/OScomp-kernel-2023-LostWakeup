@@ -167,6 +167,9 @@ uint64 sys_execve(void) {
             if (i == 1 && strcmp((char *)cp, "bw_pipe") == 0) {
                 return -1;
             }
+            // if (strcmp((char *)cp, "./multi.sh") == 0) {
+            //     return -1;
+            // }
             // if (i == 4 && (strcmp(path, "./cyclictest") == 0) && strcmp((char *)cp, "-t8") == 0) {
             //     skip++;
             //     if (skip == 2) {
