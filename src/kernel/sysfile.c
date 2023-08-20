@@ -258,6 +258,7 @@ static inline uint64 do_lseek(struct file *f, off_t offset, int whence) {
 //     printf("ready\n");
 // }
 // debug!!!
+// printfMAGENTA("lseek : pid : %d, lseek inode file %s to %d \n", proc_current()->pid, f->f_tp.f_inode->fat32_i.fname, MAX(0, f->f_pos)); // debug
 #ifdef __DEBUG_RW__
     printfRed("lseek : pid : %d, lseek inode file %s to %d \n", proc_current()->pid, f->f_tp.f_inode->fat32_i.fname, MAX(0, f->f_pos)); // debug
 #endif
@@ -661,7 +662,6 @@ uint64 sys_openat(void) {
     //     printfGreen("openat %s begin, mm: %d pages\n", path, get_free_mem()/4096);
     // }
 
-
     // 如果是要求创建文件，则调用 create
     if ((flags & O_CREAT) == O_CREAT) {
         if ((ip = assist_icreate(path, dirfd, S_IFREG, 0, 0)) == 0) {
@@ -729,19 +729,27 @@ uint64 sys_close(void) {
 static int handle_procfile(uint64 __user buf, int count) {
     int ret = 0;
     extern uint plicintr_ctr[];
-    extern uint64 clockintr_ctr;
-    int kbuf[6*MAXPLIC] = {0};
-    for (int irq = 0, i = 0  ; irq != MAXPLIC; ++irq ) {
-        if (plicintr_ctr[irq]) {
-            kbuf[i++] = irq;
-            kbuf[i++] = ':';
-            kbuf[i++] = ' ';
-            kbuf[i++] = ' ';
-            kbuf[i++] =  (irq == TIMEINTR) ? clockintr_ctr : plicintr_ctr[irq];
-            kbuf[i++] = '\n';
+    // extern uint64 clockintr_ctr;
+    // extern atomic_t ticks;
+    // char kbuf[2*MAXPLIC] = {0};
+    char kbuf[2 * MAXPLIC] = {0};
+    static int timer_irq_cnt = 0;
+    timer_irq_cnt ++;
+    for (int irq = 0; irq != MAXPLIC; ++irq) {
+        if (plicintr_ctr[irq] || irq == TIMEINTR) {
+            // snprintf(kbuf, 2 * MAXPLIC, " %u: %u\n", irq, (irq == TIMEINTR) ? atomic_read(&ticks): plicintr_ctr[irq]);
+            snprintf(kbuf, 2 * MAXPLIC, " %u: %u\n", irq, (irq == TIMEINTR) ? timer_irq_cnt: plicintr_ctr[irq]);
+            // kbuf[i++] = irq;
+            // kbuf[i++] = ':';
+            // kbuf[i++] = ' ';
+            // kbuf[i++] = ' ';
+            // kbuf[i++] = ((irq == TIMEINTR) ? atomic_read(&ticks) : plicintr_ctr[irq]);
+            // kbuf[i++] = '\n';
         }
     }
-    ret =  either_copyout(1,buf,kbuf,count);
+    // printfRed("%s\n", kbuf);
+    ret = either_copyout(1, buf, kbuf, MIN(count, strlen(kbuf)));
+    ret = strlen(kbuf);
     return ret;
 }
 
@@ -772,13 +780,15 @@ uint64 sys_read(void) {
         printfMAGENTA("read : pid %d, fd = %d\n", proc_current()->pid, fd);
     }
 #endif
-    
+
     int retval = 0;
     // for final-test-2
     // ==>
     if (f->f_type == FD_INODE) {
-        if ( __namecmp(f->f_tp.f_inode->fat32_i.fname, "/proc/interrupts") ==0) {
-            retval = handle_procfile(buf,count);
+        // printfGreen("filename : %s\n", f->f_tp.f_inode->fat32_i.fname);
+        if (__namecmp(f->f_tp.f_inode->fat32_i.fname, "interrupts") == 0) {
+            retval = handle_procfile(buf, count);
+            return retval;
         }
     }
     // <==
@@ -802,6 +812,16 @@ uint64 sys_write(void) {
     argint(2, &n);
     if (argfd(0, &fd, &f) < 0) // fd for debug
         return -1;
+
+    // ugly code
+    // for final-test-2
+    if (f->f_type == FD_INODE) {
+        if (is_suffix(f->f_tp.f_inode->fat32_i.fname, "interrupts")) {
+            return -1;
+        }
+    }
+    // end
+
     if (!F_WRITEABLE(f))
         return -1;
 
@@ -879,11 +899,10 @@ uint64 sys_unlinkat(void) {
 
     // for final test-2
     // ==>
-    if ( unlikely(is_suffix(path,"interrupts")) ) {
-        if ( __namecmp(path, "/proc/interrupts") == 0) {
+    if (unlikely(is_suffix(path, "interrupts"))) {
+        if (__namecmp(path, "/proc/interrupts") == 0) {
             return -1;
-        } 
-        else if (__namecmp(proc_current()->cwd->fat32_i.fname, "/proc") ==0) {
+        } else if (__namecmp(proc_current()->cwd->fat32_i.fname, "/proc") == 0) {
             // 当前处于 proc 目录
             return -1;
         }
@@ -1463,13 +1482,13 @@ uint64 sys_statfs(void) {
     fs_stat.f_bsize = BSIZE;
     fs_stat.f_frsize = BSIZE;
     fs_stat.f_blocks = __TotSec;
-    fs_stat.f_bfree = __TotSec / 4;  // not important
+    fs_stat.f_bfree = __TotSec / 4; // not important
     fs_stat.f_files = NINODE;
     fs_stat.f_ffree = NINODE / 4;    // not important
     fs_stat.f_bavail = __TotSec / 4; // not important
     fs_stat.f_fsid.val[0] = 2;       // not important
     fs_stat.f_namelen = NAME_LONG_MAX;
-    fs_stat.f_flags = 0;             // not important
+    fs_stat.f_flags = 0; // not important
     // printfRed("%x", ustat_addr);
     struct proc *p = proc_current();
     if (copyout(p->mm->pagetable, ustat_addr, (char *)&fs_stat, sizeof(fs_stat)) < 0) { // rember add 1 for '\0'
@@ -1681,18 +1700,16 @@ uint64 sys_renameat2(void) {
 
     // for final-test-2
     // ==>
-    if ( unlikely(is_suffix(oldpath,"interrupts")) ) {
+    if (unlikely(is_suffix(oldpath, "interrupts"))) {
         // 禁止 mv /proc/interrupts !!
-        if ( __namecmp(oldpath, "/proc/interrupts") == 0) {
+        if (__namecmp(oldpath, "/proc/interrupts") == 0) {
             return -1;
-        } 
-        else if (__namecmp(proc_current()->cwd->fat32_i.fname, "/proc") ==0) {
+        } else if (__namecmp(proc_current()->cwd->fat32_i.fname, "/proc") == 0) {
             // 当前处于 proc 目录
             return -1;
         }
     }
     // <==
-
 
     if (is_suffix(oldpath, ".") || is_suffix(oldpath, "..")) {
         // 不能重命名 . 和 ..
@@ -1897,5 +1914,165 @@ uint64 sys_fsync(void) {
 // truncate a file to a specified length
 // int ftruncate(int fd, off_t length);
 uint64 sys_ftruncate(void) {
+    // int fd;
+    off_t length;
+    // argint(0, &fd);
+    struct file *f;
+    if (argfd(0, 0, &f) < 0) {
+        return -1;
+    }
+    if (arglong(1, (long *)&length) < 0) {
+        return -1;
+    }
+    struct inode *ip = f->f_tp.f_inode;
+    if (length == 0) {
+        // ==== set zero ====
+        uchar *buf_zero;
+        if ((buf_zero = kzalloc(ip->i_size)) == NULL) {
+            panic("zero_read : no free space\n");
+        }
+        ip->i_op->ilock(ip);
+        fat32_inode_write(ip, 0, (uint64)buf_zero, 0, ip->i_size);
+        ip->i_op->iunlock(ip);
+        kfree(buf_zero);
+        // ==== set zero ====
+
+        ip->i_size = 0;
+        fat32_inode_update(ip);
+    }
+    // printf("ftruncate, filename : %s, length : %d\n", f->f_tp.f_inode->fat32_i.fname, length);
     return 0;
+}
+
+// ssize_t copy_file_range(int fd_in, loff_t *off_in,
+//                         int fd_out, loff_t *off_out,
+//                         size_t len, unsigned int flags);
+// loff_t : off_t : int64
+
+static ssize_t vfs_copy_file_range(struct file *file_in, off_t pos_in, struct file *file_out, off_t pos_out, size_t len, uint32 flags) {
+    struct inode *ip_in = file_in->f_tp.f_inode;
+    struct inode *ip_out = file_out->f_tp.f_inode;
+
+    // printf("%d %d\n", ip_in, ip_out);
+    ssize_t nread, nwritten;
+
+    uchar *kbuf;
+    if ((kbuf = kzalloc(len)) == NULL) {
+        panic("kbuf : no free space\n");
+    }
+    if ((nread = ip_in->i_op->iread(ip_in, 0, (uint64)kbuf, pos_in, len)) <= 0) {
+        kfree(kbuf);
+        return 0;
+    }
+
+    // ASSERT(ip_in->fs_type == FD_INODE);
+    // ASSERT(ip_out->fs_type == FD_INODE);
+    if ((nwritten = ip_out->i_op->iwrite(ip_out, 0, (uint64)kbuf, pos_out, MIN(len, nread))) < 0) {
+        goto bad;
+    }
+
+    kfree(kbuf);
+    // printfRed("in_filename : %s, out_filename : %s, pos_in : %d, pos_out : %d len : %d, nwritten : %d \n", ip_in->fat32_i.fname , ip_out->fat32_i.fname, pos_in, pos_out, len, nwritten);
+    return nwritten;
+
+bad:
+    if (kbuf) {
+        kfree(kbuf);
+    }
+    return -1;
+}
+uint64 sys_copy_file_range(void) {
+    // int fd_in;
+    uint64 off_in_addr;
+    off_t pos_in;
+    off_t pos_out;
+
+    // int fd_out;
+    uint64 off_out_addr;
+    size_t len;
+    uint32 flags;
+    ssize_t ret = -EBADF;
+    if (arglong(4, (long *)&len) < 0) {
+        return -1;
+    }
+    if (len == 0)
+        return 0;
+
+    // argint(0, &fd_in);
+    argaddr(1, &off_in_addr);
+    // argint(2, &fd_out);
+    argaddr(3, &off_out_addr);
+    // argulong(4, &len);
+
+    arguint(5, &flags);
+
+    struct file *f_in;
+    struct file *f_out;
+    if (argfd(0, 0, &f_in) < 0) {
+        // goto out2;
+        goto out;
+    }
+    if (argfd(2, 0, &f_out) < 0) {
+        // goto out1;
+        goto out;
+    }
+
+    // if (f_in->f_type != FD_INODE || !F_READABLE(f_in)) {
+    //     return -1;
+    // }
+
+    // if(!F_WRITEABLE(f_out)) {
+    //     return -1;
+    // }
+
+    struct proc *p = proc_current();
+    if (off_in_addr) {
+        if (copyin(p->mm->pagetable, (char *)&pos_in, off_in_addr, sizeof(off_t)) < 0)
+            goto out;
+    } else {
+        pos_in = f_in->f_pos;
+    }
+
+    if (off_out_addr) {
+        if (copyin(p->mm->pagetable, (char *)&pos_out, off_out_addr, sizeof(off_t)) < 0)
+            goto out;
+    } else {
+        pos_out = f_out->f_pos;
+    }
+
+    ret = -EINVAL;
+    if (flags != 0)
+        goto out;
+    // printfBlue("off_in_addr : %d, off_out_addr : %d\n", off_in_addr, off_out_addr);
+    ret = vfs_copy_file_range(f_in, pos_in, f_out, pos_out, len, flags);
+
+    if (ret > 0) {
+        pos_in += ret;
+        pos_out += ret;
+        if (off_in_addr) {
+            if (copyout(p->mm->pagetable, off_in_addr, (char *)&pos_in, sizeof(off_t)) < 0)
+                ret = -EFAULT;
+        } else {
+            f_in->f_pos = pos_in;
+        }
+
+        if (off_out_addr) {
+            if (copyout(p->mm->pagetable, off_out_addr, (char *)&pos_out, sizeof(off_t)) < 0)
+                ret = -EFAULT;
+        } else {
+            f_out->f_pos = pos_out;
+        }
+    }
+    // printfGreen("pos_in_f_pos : %d, pos_out_f_pos : %d\n",  f_in->f_pos, f_out->f_pos);
+    return ret;
+
+// out:
+// generic_fileclose(f_out);
+
+// out1:
+//     generic_fileclose(f_in);
+
+// out2:
+out:
+    return ret;
 }

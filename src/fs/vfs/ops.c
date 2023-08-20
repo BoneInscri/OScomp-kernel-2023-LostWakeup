@@ -66,8 +66,8 @@ void generic_fileclose(struct file *f) {
     } else if (ff.f_type == FD_SOCKET) {
         free_socket(ff.f_tp.f_sock);
     }
-}
 
+}
 static inline const struct file_operations *get_fat32_fileops(void) {
     // Meyer's singleton
     static const struct file_operations fops_instance = {

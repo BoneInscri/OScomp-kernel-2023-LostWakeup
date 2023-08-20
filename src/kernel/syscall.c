@@ -326,6 +326,7 @@ static struct syscall_info info[] = {
     // int mkdirat(int dirfd, const char *pathname, mode_t mode);
     [SYS_mkdirat] { "mkdirat", 3, "dsu" },
     [SYS_pread64] { "pread64", 4, "dpdd" },
+    [SYS_copy_file_range] {"copy_file_range", 6, "dpdpdd"},
     [SYS_pwrite64] { "pwrite64", 4, "dpdd" }};
 
 // static int syscall_filter[] = {

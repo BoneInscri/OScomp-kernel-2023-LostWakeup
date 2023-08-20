@@ -294,6 +294,7 @@ apps:
 	@cp apps/copy-file-range-test/copy-file-range-test-1 fsimg/
 	@cp apps/copy-file-range-test/copy-file-range-test-2 fsimg/
 	@cp apps/copy-file-range-test/copy-file-range-test-3 fsimg/
+	@cp apps/copy-file-range-test/copy-file-range-test-4 fsimg/	
 	@cp apps/interrupts-test/interrupts-test-1 fsimg/
 	@cp apps/interrupts-test/interrupts-test-2 fsimg/
 
@@ -332,6 +333,7 @@ mount:
 	@sudo cp apps/copy-file-range-test/copy-file-range-test-1 mount_sd/
 	@sudo cp apps/copy-file-range-test/copy-file-range-test-2 mount_sd/
 	@sudo cp apps/copy-file-range-test/copy-file-range-test-3 mount_sd/
+	@sudo cp apps/copy-file-range-test/copy-file-range-test-4 mount_sd/
 	@sudo cp apps/interrupts-test/interrupts-test-1 mount_sd/
 	@sudo cp apps/interrupts-test/interrupts-test-2 mount_sd/
 	@sudo umount -v mount_sd

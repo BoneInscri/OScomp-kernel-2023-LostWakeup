@@ -501,6 +501,9 @@ ssize_t fat32_inode_write(struct inode *ip, int user_src, uint64 src, uint off, 
     //     sema_wait(&ip->i_sem);
     //     // printfRed("write %s not using lock???\n", ip->fat32_i.fname);
     // }
+    if(n == 0) {
+        return 0;
+    }
     int fileSize = ip->i_size;
     if (off + n < off)
         return -1;

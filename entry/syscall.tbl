@@ -133,3 +133,6 @@
 233 madvise sys_madvise
 154 setpgid sys_setpgid
 155 getpgid sys_getpgid
+
+285 copy_file_range sys_copy_file_range
+
