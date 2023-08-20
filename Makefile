@@ -9,7 +9,7 @@ SUBMIT ?= 1
 ###############################
 
 # debug options
-STRACE ?= 1
+STRACE ?= 0
 LOCKTRACE ?= 0
 DEBUG_LDSO ?= 0
 DEBUG_PROC ?= 0

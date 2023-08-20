@@ -81,9 +81,12 @@ void timer_list_decrease_atomic(struct timer_entry *head) {
     release(&head->lock);
 }
 
+
+uint64 clockintr_ctr=0;
 void clockintr() {
 // static int ctr = 0;
 // printf("hit, clockintr %d, %d\n",++ctr, CLINT_INTERVAL);
     atomic_inc_return(&ticks);       // 或许可以不用原子操作
     timer_list_decrease_atomic(&timer_head);
+    ++clockintr_ctr;
 }
