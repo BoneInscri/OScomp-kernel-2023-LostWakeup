@@ -70,19 +70,19 @@ int main(void) {
 // char *testpath[] = {"./time-test", "busybox_testcode.sh", "lua_testcode.sh"};
 char *testpath[] = {
     "./time-test",
-    "./copy-file-range-test-1",
-    "./copy-file-range-test-2",
-    "./copy-file-range-test-3",
-    "./copy-file-range-test-4",
-	"interrupts-test-1",
+    // "./copy-file-range-test-1",
+    // "./copy-file-range-test-2",
+    // "./copy-file-range-test-3",
+    // "./copy-file-range-test-4",
+	// "interrupts-test-1",
 	// "interrupts-test-2",
     // // "cyclictest_testcode.sh",
     // "busybox_testcode.sh",
     // "lua_testcode.sh",
     // "libctest_testcode.sh",
     
-    //  // 开启多核
-    // "lmbench_testcode.sh",
+    // //  // 开启多核
+    "lmbench_testcode.sh",
     // "libc-bench",
     // "iozone_testcode.sh",
 

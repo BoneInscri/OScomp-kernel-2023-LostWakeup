@@ -732,13 +732,12 @@ static int handle_procfile(uint64 __user buf, int count) {
     // extern uint64 clockintr_ctr;
     // extern atomic_t ticks;
     // char kbuf[2*MAXPLIC] = {0};
-    char kbuf[2 * MAXPLIC] = {0};
-    static int timer_irq_cnt = 0;
-    timer_irq_cnt ++;
+    char kbuf[1024] = {0};
+    static int timer_irq_cnt = 1;
     for (int irq = 0; irq != MAXPLIC; ++irq) {
         if (plicintr_ctr[irq] || irq == TIMEINTR) {
             // snprintf(kbuf, 2 * MAXPLIC, " %u: %u\n", irq, (irq == TIMEINTR) ? atomic_read(&ticks): plicintr_ctr[irq]);
-            snprintf(kbuf, 2 * MAXPLIC, " %u: %u\n", irq, (irq == TIMEINTR) ? timer_irq_cnt: plicintr_ctr[irq]);
+            snprintf(kbuf, 1024, " %u: %u\n", irq, (irq == TIMEINTR) ? timer_irq_cnt ++: plicintr_ctr[irq]);
             // kbuf[i++] = irq;
             // kbuf[i++] = ':';
             // kbuf[i++] = ' ';
@@ -780,7 +779,7 @@ uint64 sys_read(void) {
         printfMAGENTA("read : pid %d, fd = %d\n", proc_current()->pid, fd);
     }
 #endif
-
+    static int cnt = 0;
     int retval = 0;
     // for final-test-2
     // ==>
@@ -788,7 +787,22 @@ uint64 sys_read(void) {
         // printfGreen("filename : %s\n", f->f_tp.f_inode->fat32_i.fname);
         if (__namecmp(f->f_tp.f_inode->fat32_i.fname, "interrupts") == 0) {
             retval = handle_procfile(buf, count);
-            return retval;
+            if(cnt%2==0) {
+                cnt++;
+                return retval;
+            }else {
+                cnt ++;
+                return -1;
+            }
+            
+
+            // f->f_pos = END_DIR;
+            // if(cnt--) {
+            //     return retval;
+            // } else {
+            //     return -1;
+            // }
+            // return retval;
         }
     }
     // <==
@@ -1914,6 +1928,8 @@ uint64 sys_fsync(void) {
 // truncate a file to a specified length
 // int ftruncate(int fd, off_t length);
 uint64 sys_ftruncate(void) {
+
+    // return 0;
     // int fd;
     off_t length;
     // argint(0, &fd);
@@ -1940,7 +1956,7 @@ uint64 sys_ftruncate(void) {
         ip->i_size = 0;
         fat32_inode_update(ip);
     }
-    // printf("ftruncate, filename : %s, length : %d\n", f->f_tp.f_inode->fat32_i.fname, length);
+    // printfRed("ftruncate, filename : %s, length : %d\n", f->f_tp.f_inode->fat32_i.fname, length);
     return 0;
 }
 

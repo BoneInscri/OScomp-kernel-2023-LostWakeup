@@ -32,7 +32,7 @@ void check() {
         if (sscanf(s, " %u: %u", &irq, &cnt) != 2) {
             die("parse error\n");
         }
-
+        // printf("%u, %u\n",irq, p);
         if (irq < p) {
             die("irq decreased\n");
         }
@@ -61,6 +61,7 @@ void check() {
         die("not changed\n");
     }
     fclose(f);
+
 }
 
 int main() {
