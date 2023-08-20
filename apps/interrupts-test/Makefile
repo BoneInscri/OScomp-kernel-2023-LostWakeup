@@ -1,4 +1,5 @@
 .PHONY: all clean
+CC=riscv64-musl-gcc
 
 all:
 	for i in 1 2; do \

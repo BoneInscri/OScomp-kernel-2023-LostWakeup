@@ -73,4 +73,12 @@ clean:
 configure:	
 	echo TODO
 
+final:
+	make -C copy-file-range-test
+	make -C interrupts-test
+
+clean-final:
+	make -C copy-file-range-test clean
+	make -C interrupts-test clean
+
 .PHONY: all musl busybox clean configure lmbench time-test libc-bench unix-bench iozone cyclictest lua iperf
