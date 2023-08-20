@@ -63,6 +63,12 @@ int main(void) {
 
 char *testpath[] = {
     "./time-test",
+    "./copy-file-range-test-1",
+    "./copy-file-range-test-2",
+    "./copy-file-range-test-3",
+    "./copy-file-range-test-4",
+	"interrupts-test-1",
+	"interrupts-test-2",
     "busybox_testcode.sh",
     "libctest_testcode.sh",
     "iozone_testcode.sh",

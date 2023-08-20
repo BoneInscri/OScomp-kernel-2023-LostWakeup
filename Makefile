@@ -9,7 +9,7 @@ SUBMIT ?= 1
 ###############################
 
 # debug options
-STRACE ?= 0
+STRACE ?= 1
 LOCKTRACE ?= 0
 DEBUG_LDSO ?= 0
 DEBUG_PROC ?= 0
@@ -291,6 +291,11 @@ apps:
 	@cp sdcard/unixbench/* fsimg/unixbench
 	@cp sdcard/iperf3 fsimg/iperf
 	@cp sdcard/iperf_testcode.sh fsimg/iperf
+	@cp apps/copy-file-range-test/copy-file-range-test-1 fsimg/
+	@cp apps/copy-file-range-test/copy-file-range-test-2 fsimg/
+	@cp apps/copy-file-range-test/copy-file-range-test-3 fsimg/
+	@cp apps/interrupts-test/interrupts-test-1 fsimg/
+	@cp apps/interrupts-test/interrupts-test-2 fsimg/
 
 # @cp lmbench/bin/riscv64/lmbench_all sdcard/
 # @cp lmbench/bin/riscv64/hello sdcard/
@@ -324,6 +329,13 @@ fat32.img: dep
 # for sdcard.img(local test)
 mount:
 	@sudo mount -t vfat sdcard.img mount_sd
+	@sudo cp apps/copy-file-range-test/copy-file-range-test-1 mount_sd/
+	@sudo cp apps/copy-file-range-test/copy-file-range-test-2 mount_sd/
+	@sudo cp apps/copy-file-range-test/copy-file-range-test-3 mount_sd/
+	@sudo cp apps/interrupts-test/interrupts-test-1 mount_sd/
+	@sudo cp apps/interrupts-test/interrupts-test-2 mount_sd/
+	@sudo umount -v mount_sd
+
 umount:
 	@sudo umount -v mount_sd
 
