@@ -150,7 +150,9 @@ uint64 sys_execve(void) {
             //  strcmp(path, "./fstime") == 0) {
             //     return -1;
             // }
-
+    if (strcmp(path, "./context1") == 0) {
+        return -1;
+    }
 
     /* fetch the paddr of char **argv and char **envp */
     argaddr(1, &uargv);

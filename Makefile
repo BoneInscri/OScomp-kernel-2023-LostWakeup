@@ -97,7 +97,7 @@ OBJCOPY = $(TOOLPREFIX)objcopy
 OBJDUMP = $(TOOLPREFIX)objdump
 
 LDFLAGS = -z max-page-size=4096
-CFLAGS = -Wall -Werror -O2 -fno-omit-frame-pointer -ggdb -gdwarf-2
+CFLAGS = -Wall -Werror -O0 -fno-omit-frame-pointer -ggdb -gdwarf-2
 
 ifdef KCSAN
 CFLAGS += -DKCSAN
@@ -233,7 +233,7 @@ all: os.bin
 # 	$(QEMU) $(QEMUOPTS)
 
 os.bin: kernel-qemu
-	$(OBJCOPY) -O binary kernel-qemu os.bin
+	$(OBJCOPY) -O binary kernel-qemu /srv/tftp/os.bin
 
 kernel: kernel-qemu
 	$(QEMU) $(QEMUOPTS)
