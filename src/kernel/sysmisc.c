@@ -127,11 +127,11 @@ uint64 sys_gettimeofday(void) {
  */
 uint64 sys_nanosleep(void) {
     /* NOTE:currently, we do not support rem! */
-// #if defined (SIFIVE_U) || defined (SIFIVE_B)
-//     return 0;
-// #endif
-    // uint64 req;
-    // argaddr(0, &req);
+#if defined (SIFIVE_U) || defined (SIFIVE_B)
+    return 0;
+#endif
+    uint64 req;
+    argaddr(0, &req);
 
     // struct timespec ts_buf;
     // if (copyin(proc_current()->mm->pagetable, (char *)&ts_buf, req, sizeof(ts_buf)) == -1) {

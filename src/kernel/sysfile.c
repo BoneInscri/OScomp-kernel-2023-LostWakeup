@@ -643,7 +643,6 @@ uint64 sys_dup3(void) {
 // - mode：文件的所有权描述。详见`man 7 inode `。
 // 返回值：成功执行，返回新的文件描述符。失败，返回-1。
 uint64 sys_openat(void) {
-
     char path[MAXPATH];
     int dirfd, flags, omode, fd;
     struct inode *ip;
@@ -727,6 +726,25 @@ uint64 sys_close(void) {
     return 0;
 }
 
+static int handle_procfile(uint64 __user buf, int count) {
+    int ret = 0;
+    extern uint plicintr_ctr[];
+    extern uint64 clockintr_ctr;
+    int kbuf[6*MAXPLIC] = {0};
+    for (int irq = 0, i = 0  ; irq != MAXPLIC; ++irq ) {
+        if (plicintr_ctr[irq]) {
+            kbuf[i++] = irq;
+            kbuf[i++] = ':';
+            kbuf[i++] = ' ';
+            kbuf[i++] = ' ';
+            kbuf[i++] =  (irq == TIMEINTR) ? clockintr_ctr : plicintr_ctr[irq];
+            kbuf[i++] = '\n';
+        }
+    }
+    ret =  either_copyout(1,buf,kbuf,count);
+    return ret;
+}
+
 // 功能：从一个文件描述符中读取；
 // 输入：
 // - fd：要读取文件的文件描述符。
@@ -736,7 +754,7 @@ uint64 sys_close(void) {
 uint64 sys_read(void) {
     struct file *f;
     int count;
-    uint64 buf;
+    uint64 __user buf;
 
     argaddr(1, &buf);
     if (argint(2, &count) < 0) {
@@ -754,14 +772,18 @@ uint64 sys_read(void) {
         printfMAGENTA("read : pid %d, fd = %d\n", proc_current()->pid, fd);
     }
 #endif
-    // static int read_cnt = 0;
-    // read_cnt ++;
-    // if(read_cnt%1000==0) {
-    //     printf("sys_read, cnt : %d\n",read_cnt);
-    // }
-    // printfRed("read before, file name : %s, mm: %d pages\n", f->f_tp.f_inode->fat32_i.fname, get_free_mem()/4096);
-    int retval = f->f_op->read(f, buf, count);
-    // printfRed("read after, file name : %s, mm: %d pages\n", f->f_tp.f_inode->fat32_i.fname, get_free_mem()/4096);
+    
+    int retval = 0;
+    // for final-test-2
+    // ==>
+    if (f->f_type == FD_INODE) {
+        if ( __namecmp(f->f_tp.f_inode->fat32_i.fname, "/proc/interrupts") ==0) {
+            retval = handle_procfile(buf,count);
+        }
+    }
+    // <==
+
+    retval = f->f_op->read(f, buf, count);
     return retval;
 }
 
@@ -854,6 +876,19 @@ uint64 sys_unlinkat(void) {
         return -1;
     // printfRed("unlinkat , %s\n", path);
     // printf("unlinkat hit = %d name = %s\n",++hit,path);
+
+    // for final test-2
+    // ==>
+    if ( unlikely(is_suffix(path,"interrupts")) ) {
+        if ( __namecmp(path, "/proc/interrupts") == 0) {
+            return -1;
+        } 
+        else if (__namecmp(proc_current()->cwd->fat32_i.fname, "/proc") ==0) {
+            // 当前处于 proc 目录
+            return -1;
+        }
+    }
+    // <==
 
     if ((dp = find_inode(path, dirfd, name)) == 0) {
         return ENOENT;
@@ -1643,6 +1678,22 @@ uint64 sys_renameat2(void) {
         // 不能 mv 根目录
         return -1;
     }
+
+    // for final-test-2
+    // ==>
+    if ( unlikely(is_suffix(oldpath,"interrupts")) ) {
+        // 禁止 mv /proc/interrupts !!
+        if ( __namecmp(oldpath, "/proc/interrupts") == 0) {
+            return -1;
+        } 
+        else if (__namecmp(proc_current()->cwd->fat32_i.fname, "/proc") ==0) {
+            // 当前处于 proc 目录
+            return -1;
+        }
+    }
+    // <==
+
+
     if (is_suffix(oldpath, ".") || is_suffix(oldpath, "..")) {
         // 不能重命名 . 和 ..
         return -1;

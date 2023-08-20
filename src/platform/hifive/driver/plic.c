@@ -51,11 +51,18 @@ void plicinithart(void) {
     return;
 }
 
+
+uint plicintr_ctr[MAXPLIC] = {0};
 // ask the PLIC what interrupt we should serve.
 int plic_claim(void) {
     int hart = cpuid();
     ASSERT(hart > 0);
     int irq = PLIC_SCLAIM(hart);
+
+
+ASSERT(irq < 1000);
+    plicintr_ctr[irq]++;    // 记录该中断号的 plic 中断次数
+
     return irq;
 
 }

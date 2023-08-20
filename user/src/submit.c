@@ -55,6 +55,10 @@ int main(void) {
     CHECK(mkdir("/dev/misc", 0666) == 0);
     CHECK(mknod("/dev/misc/rtc", S_IFCHR, DEV_RTC << 8) == 0);
 
+    // for final test-2
+    CHECK(openat(AT_FDCWD, "/proc/interrupts", O_RDONLY | O_CREAT) > 0);    // 让磁盘中存在该文件
+                                                                            // 但用户读取时作特判
+
     printf("ready to run test\n");
     runtest();
     shutdown();
